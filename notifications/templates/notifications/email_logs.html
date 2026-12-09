@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Email Delivery Logs{% endblock %}
+{% block breadcrumb %}Email Logs{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-space-lg">
+  <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+    <div>
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase"><span class="w-2 h-2 rounded-full bg-secondary"></span> Administration</div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Email Delivery Logs</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Monitor delivery status and retry failed messages.</p>
+    </div>
+    <a href="{% url 'notifications:announcement_create' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all"><span class="material-symbols-outlined text-lg">campaign</span> Send Announcement</a>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm p-5">
+    <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-sm items-end">
+      <div><label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Search</label><input type="search" name="search" value="{{ search }}" placeholder="Subject, email, recipient" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm"/></div>
+      <div><label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Status</label><select name="status" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm"><option value="">All statuses</option>{% for value,label in status_choices %}<option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Type</label><select name="type" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm"><option value="">All types</option>{% for value,label in type_choices %}<option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="flex gap-space-sm"><button class="flex-1 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg" type="submit">Filter</button><a href="{% url 'notifications:email_logs' %}" class="px-4 py-2.5 rounded-xl border border-outline-variant/50 font-label-lg text-label-lg">Reset</a></div>
+    </form>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm overflow-hidden">
+    {% if email_logs %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left">
+        <thead class="bg-surface-container-low"><tr>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Subject</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Recipient</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Status</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Attempts</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Created</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Sent</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Actions</th>
+        </tr></thead>
+        <tbody>
+          {% for log in email_logs %}
+          <tr class="border-t border-outline-variant/15">
+            <td class="px-5 py-3"><p class="font-body-sm text-body-sm text-on-surface font-medium">{{ log.subject }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ log.get_status_display }} · {{ log.template_name }}</p></td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ log.recipient_email }}</td>
+            <td class="px-5 py-3"><span class="px-2 py-0.5 rounded-full font-label-sm text-[11px] font-semibold {% if log.status == 'SENT' %}bg-success-container text-on-success-container{% elif log.status == 'FAILED' %}bg-error-container text-on-error-container{% elif log.status == 'PROCESSING' %}bg-warning-container text-on-warning-container{% else %}bg-info-container text-on-info-container{% endif %}">{{ log.get_status_display }}</span></td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ log.attempts }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ log.created_at|date:"M d, Y H:i" }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ log.sent_at|date:"M d, Y H:i"|default:"—" }}</td>
+            <td class="px-5 py-3">
+              {% if log.status == 'FAILED' %}
+              <form method="post" action="{% url 'notifications:email_log_retry' log.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="px-3 py-1.5 rounded-lg border border-outline-variant/50 font-label-sm text-label-sm hover:bg-surface-container-low">Retry</button>
+              </form>
+              {% else %}<span class="font-body-sm text-body-sm text-on-surface-variant">—</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% include "partials/_pagination.html" with page_obj=email_logs querystring=querystring %}
+    {% else %}
+    <div class="py-16 text-center"><span class="material-symbols-outlined text-4xl text-outline">outbox</span><p class="font-body-md text-body-md text-on-surface-variant mt-2">No email logs found.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

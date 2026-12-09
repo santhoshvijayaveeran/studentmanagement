@@ -14,6 +14,9 @@
       <p class="font-body-md text-body-md text-on-surface-variant">Here's what's happening across Nexus University today.</p>
     </div>
     <div class="flex items-center gap-space-sm flex-wrap">
+      <a href="{% url 'staff_attendance_list' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant/50 text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all">
+        <span class="material-symbols-outlined text-lg">badge</span> Staff Attendance
+      </a>
       <a href="{% url 'student_create' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
         <span class="material-symbols-outlined text-lg">person_add</span> Add Student
       </a>

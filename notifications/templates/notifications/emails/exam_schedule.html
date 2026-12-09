@@ -1,0 +1,9 @@
+{% extends "notifications/emails/base.html" %}
+{% block eyebrow %}Examination{% endblock %}
+{% block heading %}Exam schedule update{% endblock %}
+{% block content %}
+<p>{{ message|linebreaksbr }}</p>
+<div class="panel">
+  <p><strong>Please arrive at the examination venue at least 15 minutes early.</strong></p>
+</div>
+{% endblock %}

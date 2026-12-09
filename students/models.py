@@ -7,15 +7,30 @@ class User(AbstractUser):
     """Custom User model with role-based access control."""
     
     ROLE_CHOICES = (
-        ('admin', 'Administrator'),
-        ('faculty', 'Faculty/Instructor'),
+        ('admin', 'Principal'),
+        ('principal', 'Principal'),
+        ('faculty', 'Staff'),
+        ('staff', 'Staff'),
         ('student', 'Student'),
+    )
+    APPROVAL_CHOICES = (
+        ('pending', 'Pending approval'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
     )
     
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='student')
     phone = models.CharField(max_length=20, blank=True, null=True)
     department = models.CharField(max_length=100, blank=True, null=True)
     enrollment_year = models.IntegerField(blank=True, null=True)
+    # Staff/faculty self-registration requires principal approval. Existing
+    # accounts and student signups default to approved.
+    approval_status = models.CharField(
+        max_length=20,
+        choices=APPROVAL_CHOICES,
+        default='approved',
+        db_index=True,
+    )
     
     class Meta:
         ordering = ['-date_joined']
@@ -24,11 +39,17 @@ class User(AbstractUser):
         return f"{self.get_full_name() or self.username} ({self.get_role_display()})"
     
     def is_admin(self):
-        return self.role == 'admin'
+        return self.role in ('admin', 'principal') or self.is_superuser
     
+    def is_principal(self):
+        return self.is_admin()
+
     def is_faculty(self):
-        return self.role == 'faculty'
-    
+        return self.role in ('faculty', 'staff') or self.is_staff
+
+    def is_staff_role(self):
+        return self.is_faculty()
+
     def is_student(self):
         return self.role == 'student'
 
@@ -170,7 +191,7 @@ class Enrollment(models.Model):
     semester_year = models.IntegerField()  # e.g., 2024
 
     class Meta:
-        unique_together = ('student', 'course')
+        unique_together = ("student", "course", "semester_year")
         ordering = ['-enrollment_date']
 
     def __str__(self):
@@ -804,3 +825,47 @@ class LeaveRequest(models.Model):
         if self.start_date and self.end_date:
             return (self.end_date - self.start_date).days + 1
         return 0
+
+
+# ==================== STAFF ATTENDANCE MODELS ====================
+
+class StaffAttendance(models.Model):
+    """Daily attendance record for staff and faculty members."""
+
+    ATTENDANCE_CHOICES = [
+        ('present', 'Present'),
+        ('absent', 'Absent'),
+        ('late', 'Late'),
+        ('excused', 'Excused'),
+    ]
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='staff_attendances')
+    date = models.DateField(default=timezone.localdate)
+    status = models.CharField(max_length=20, choices=ATTENDANCE_CHOICES, default='present')
+    check_in = models.DateTimeField(null=True, blank=True)
+    check_out = models.DateTimeField(null=True, blank=True)
+    remarks = models.CharField(max_length=200, blank=True)
+    recorded_by = models.ForeignKey(
+        User,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='staff_attendance_recorded',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('user', 'date')
+        ordering = ['-date', 'user__first_name', 'user__last_name']
+        verbose_name_plural = "Staff attendance"
+
+    def __str__(self):
+        return f"{self.user.get_full_name() or self.user.username} - {self.date} ({self.status})"
+
+    @property
+    def hours_worked(self):
+        """Return hours between check-in and check-out, if both exist."""
+        if self.check_in and self.check_out:
+            return round((self.check_out - self.check_in).total_seconds() / 3600, 2)
+        return None

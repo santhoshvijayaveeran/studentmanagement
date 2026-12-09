@@ -1,97 +1,94 @@
+"""Production settings for the Student Management System.
+
+Usage::
+
+    DJANGO_SETTINGS_MODULE=studentmanagement.settings_prod \
+        gunicorn studentmanagement.wsgi:application
+
+This module intentionally builds on ``settings.py`` instead of redefining the
+project from scratch. That keeps middleware, installed apps and email settings
+identical to development while adding production-only hardening.
 """
-Production settings for studentmanagement project.
-Import from settings.py is recommended, or override settings.py with this approach.
-"""
 
-import os
-from pathlib import Path
-from decouple import config, Csv
+from decouple import Csv, config
+from django.core.exceptions import ImproperlyConfigured
 
-BASE_DIR = Path(__file__).resolve().parent.parent
+from .settings import *  # noqa: F401,F403
+from .settings import BASE_DIR  # noqa: F401
 
-# Security Settings from Environment
-SECRET_KEY = config('SECRET_KEY', default='django-insecure-dev-key-change-in-production')
-DEBUG = config('DEBUG', default=True, cast=bool)
-ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='localhost,127.0.0.1', cast=Csv())
+DEBUG = config('DEBUG', default=False, cast=bool)
 
-# Database Configuration
-DATABASES = {
-    'default': {
-        'ENGINE': config('DB_ENGINE', default='django.db.backends.sqlite3'),
-        'NAME': config('DB_NAME', default=str(BASE_DIR / 'db.sqlite3')),
-        'USER': config('DB_USER', default=''),
-        'PASSWORD': config('DB_PASSWORD', default=''),
-        'HOST': config('DB_HOST', default=''),
-        'PORT': config('DB_PORT', default=''),
-    }
-}
-
-# Remove empty credentials for SQLite
-if DATABASES['default']['ENGINE'] == 'django.db.backends.sqlite3':
-    DATABASES['default'].pop('USER', None)
-    DATABASES['default'].pop('PASSWORD', None)
-    DATABASES['default'].pop('HOST', None)
-    DATABASES['default'].pop('PORT', None)
-
-# Email Configuration from Environment
-EMAIL_BACKEND = config(
-    'EMAIL_BACKEND',
-    default='django.core.mail.backends.console.EmailBackend'
-)
-EMAIL_HOST = config('EMAIL_HOST', default='smtp.gmail.com')
-EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
-EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
-EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
-EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
-DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@studentmanagement.edu')
-SERVER_EMAIL = config('SERVER_EMAIL', default='noreply@studentmanagement.edu')
-
-# Security Middleware and Settings
+# ---------------------------------------------------------------------------
+# Fail fast on the mistakes that most often leak data or break sessions.
+# ---------------------------------------------------------------------------
 if not DEBUG:
+    if SECRET_KEY.startswith('django-insecure-'):
+        raise ImproperlyConfigured(
+            'SECRET_KEY is the insecure development default. '
+            'Set a long random SECRET_KEY before running in production.'
+        )
+
+    ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='', cast=Csv())
+    if not ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            'ALLOWED_HOSTS must list the production hostnames.'
+        )
+    if '*' in ALLOWED_HOSTS:
+        raise ImproperlyConfigured(
+            'ALLOWED_HOSTS must not contain a wildcard in production.'
+        )
+
     SECURE_SSL_REDIRECT = config('SECURE_SSL_REDIRECT', default=True, cast=bool)
     SESSION_COOKIE_SECURE = config('SESSION_COOKIE_SECURE', default=True, cast=bool)
     CSRF_COOKIE_SECURE = config('CSRF_COOKIE_SECURE', default=True, cast=bool)
-    SECURE_BROWSER_XSS_FILTER = config('SECURE_BROWSER_XSS_FILTER', default=True, cast=bool)
-    SECURE_CONTENT_SECURITY_POLICY = config('SECURE_CONTENT_SECURITY_POLICY', default=True, cast=bool)
-    
-    # Strict security headers
-    SECURE_HSTS_SECONDS = 31536000
-    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
-    SECURE_HSTS_PRELOAD = True
+    SECURE_HSTS_SECONDS = config('SECURE_HSTS_SECONDS', default=31536000, cast=int)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = config(
+        'SECURE_HSTS_INCLUDE_SUBDOMAINS', default=True, cast=bool
+    )
+    SECURE_HSTS_PRELOAD = config('SECURE_HSTS_PRELOAD', default=True, cast=bool)
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = config(
+        'SECURE_REFERRER_POLICY', default='same-origin'
+    )
+    SECURE_CROSS_ORIGIN_OPENER_POLICY = 'same-origin'
+    X_FRAME_OPTIONS = 'DENY'
 
-# AWS S3 Configuration (Optional)
-USE_S3 = config('USE_S3', default=False, cast=bool)
-if USE_S3:
-    AWS_ACCESS_KEY_ID = config('AWS_ACCESS_KEY_ID')
-    AWS_SECRET_ACCESS_KEY = config('AWS_SECRET_ACCESS_KEY')
-    AWS_STORAGE_BUCKET_NAME = config('AWS_STORAGE_BUCKET_NAME')
-    AWS_S3_REGION_NAME = config('AWS_S3_REGION_NAME', default='us-east-1')
-    AWS_S3_CUSTOM_DOMAIN = f'{AWS_STORAGE_BUCKET_NAME}.s3.amazonaws.com'
-    AWS_S3_OBJECT_PARAMETERS = {'CacheControl': 'max-age=86400'}
-    
-    # Use S3 for static and media files
-    STATIC_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/static/'
-    MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/media/'
-    STATIC_ROOT = 'static'
-    MEDIA_ROOT = 'media'
-else:
-    STATIC_URL = '/static/'
-    STATIC_ROOT = BASE_DIR / 'staticfiles'
-    MEDIA_URL = '/media/'
-    MEDIA_ROOT = BASE_DIR / 'media'
+# The console backend must never be the production default. If the operator
+# explicitly leaves it in place, ``check --deploy`` and ``check_email_config``
+# report a blocking error.
+if not DEBUG and EMAIL_BACKEND.endswith('console.EmailBackend'):
+    EMAIL_BACKEND = config(
+        'EMAIL_BACKEND',
+        default='django.core.mail.backends.smtp.EmailBackend',
+    )
 
-# WhiteNoise for static files serving
-WHITENOISE_ENABLED = config('WHITENOISE_ENABLED', default=True, cast=bool)
-if WHITENOISE_ENABLED:
-    MIDDLEWARE = [
-        'whitenoise.middleware.WhiteNoiseMiddleware',
-    ]
-    # Already includes other middleware
-    WHITENOISE_COMPRESS = True
-    WHITENOISE_MAX_AGE = 86400
+# ---------------------------------------------------------------------------
+# Async delivery is the production default. Local development keeps inline
+# delivery so Redis is not required.
+# ---------------------------------------------------------------------------
+NOTIFICATIONS_ASYNC_EMAIL = config(
+    'NOTIFICATIONS_ASYNC_EMAIL', default=not DEBUG, cast=bool
+)
 
-# Logging Configuration
+# ---------------------------------------------------------------------------
+# Static files / cache / logging
+# ---------------------------------------------------------------------------
+WHITENOISE_MAX_AGE = config('WHITENOISE_MAX_AGE', default=86400, cast=int)
+
+CACHES = {
+    'default': {
+        'BACKEND': config(
+            'CACHE_BACKEND',
+            default='django.core.cache.backends.locmem.LocMemCache',
+        ),
+        'LOCATION': config('CACHE_LOCATION', default=''),
+    }
+}
+
 LOG_LEVEL = config('LOG_LEVEL', default='INFO')
+LOG_DIR = BASE_DIR / 'logs'
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
@@ -108,8 +105,8 @@ LOGGING = {
         },
         'file': {
             'class': 'logging.handlers.RotatingFileHandler',
-            'filename': BASE_DIR / 'logs' / 'django.log',
-            'maxBytes': 1024 * 1024 * 10,  # 10MB
+            'filename': str(LOG_DIR / 'django.log'),
+            'maxBytes': 10 * 1024 * 1024,
             'backupCount': 5,
             'formatter': 'verbose',
         },
@@ -129,18 +126,14 @@ LOGGING = {
             'level': LOG_LEVEL,
             'propagate': False,
         },
+        'notifications': {
+            'handlers': ['console', 'file'],
+            'level': LOG_LEVEL,
+            'propagate': False,
+        },
     },
 }
 
-# Session Configuration
-SESSION_COOKIE_AGE = 604800  # 7 days
+SESSION_COOKIE_AGE = config('SESSION_COOKIE_AGE', default=604800, cast=int)
 SESSION_COOKIE_HTTPONLY = True
-CSRF_COOKIE_HTTPONLY = True
-
-# Cache Configuration (Optional - Redis recommended for production)
-CACHES = {
-    'default': {
-        'BACKEND': config('CACHE_BACKEND', default='django.core.cache.backends.locmem.LocMemCache'),
-        'LOCATION': config('CACHE_LOCATION', default=''),
-    }
-}
+CSRF_COOKIE_HTTPONLY = config('CSRF_COOKIE_HTTPONLY', default=True, cast=bool)

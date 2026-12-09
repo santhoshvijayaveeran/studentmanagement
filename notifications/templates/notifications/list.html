@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block breadcrumb %}Notifications{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-space-lg">
+  <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+    <div>
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase">
+        <span class="w-2 h-2 rounded-full bg-secondary"></span> System
+      </div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Notification Center</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">{{ unread_count }} unread notification{{ unread_count|pluralize }}.</p>
+    </div>
+    <div class="flex items-center gap-space-sm flex-wrap">
+      {% if unread_count %}
+      <form method="post" action="{% url 'notifications:mark_all_read' %}">
+        {% csrf_token %}
+        <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all">
+          <span class="material-symbols-outlined text-lg">done_all</span> Mark all read
+        </button>
+      </form>
+      {% endif %}
+      <a href="{% url 'notifications:preferences' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant/50 text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all">
+        <span class="material-symbols-outlined text-lg">tune</span> Preferences
+      </a>
+      {% if rbac_is_principal %}
+      <a href="{% url 'notifications:announcement_create' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+        <span class="material-symbols-outlined text-lg">campaign</span> Announcement
+      </a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm p-5">
+    <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-sm items-end">
+      <div>
+        <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Search</label>
+        <input type="search" name="search" value="{{ search }}" placeholder="Search notifications" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all"/>
+      </div>
+      <div>
+        <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Type</label>
+        <select name="type" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm">
+          <option value="">All types</option>
+          {% for value, label in type_choices %}
+          <option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Status</label>
+        <select name="is_read" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm">
+          <option value="">All</option>
+          <option value="false" {% if read_filter == 'false' %}selected{% endif %}>Unread</option>
+          <option value="true" {% if read_filter == 'true' %}selected{% endif %}>Read</option>
+        </select>
+      </div>
+      <div class="flex items-center gap-space-sm">
+        <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+          <span class="material-symbols-outlined text-lg">filter_list</span> Filter
+        </button>
+        <a href="{% url 'notifications:list' %}" class="px-4 py-2.5 rounded-xl border border-outline-variant/50 text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all">Reset</a>
+      </div>
+    </form>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm overflow-hidden">
+    {% if notifications %}
+    <div class="divide-y divide-outline-variant/15">
+      {% for notification in notifications %}
+      <div class="flex items-start gap-space-sm px-5 py-4 {% if not notification.is_read %}bg-primary/5{% endif %} hover:bg-surface-container-low/60">
+        <span class="w-9 h-9 rounded-full bg-surface-container-high flex items-center justify-center text-primary flex-shrink-0 mt-0.5">
+          <span class="material-symbols-outlined text-lg">
+            {% if notification.notification_type == 'ACCOUNT' %}manage_accounts
+            {% elif notification.notification_type == 'ATTENDANCE' %}fact_check
+            {% elif notification.notification_type == 'ASSIGNMENT' %}assignment
+            {% elif notification.notification_type == 'EXAM' %}school
+            {% elif notification.notification_type == 'FEE' %}account_balance_wallet
+            {% elif notification.notification_type == 'LEAVE' %}event_busy
+            {% elif notification.notification_type == 'SECURITY' %}shield
+            {% else %}campaign{% endif %}
+          </span>
+        </span>
+        <a href="{% url 'notifications:detail' notification.id %}" class="flex-1 min-w-0">
+          <p class="font-body-sm text-body-sm text-on-surface {% if not notification.is_read %}font-semibold{% else %}font-medium{% endif %}">{{ notification.title }}</p>
+          <p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 truncate">{{ notification.message|truncatechars:120 }}</p>
+          <p class="font-label-sm text-label-sm text-on-surface-variant mt-1">{{ notification.get_notification_type_display }} · {{ notification.created_at|date:"M d, Y · g:i A" }}</p>
+        </a>
+        {% if not notification.is_read %}
+        <form method="post" action="{% url 'notifications:mark_read' notification.id %}" class="flex-shrink-0">
+          {% csrf_token %}
+          <button type="submit" title="Mark as read" class="p-1.5 rounded-lg text-primary hover:bg-primary/10 transition-colors"><span class="material-symbols-outlined text-lg">mark_email_read</span></button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% include "partials/_pagination.html" with page_obj=notifications querystring=querystring %}
+    {% else %}
+    <div class="py-16 text-center">
+      <span class="material-symbols-outlined text-4xl text-outline">notifications_off</span>
+      <p class="font-body-md text-body-md text-on-surface-variant mt-2">You're all caught up — no notifications.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

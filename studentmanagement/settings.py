@@ -10,11 +10,23 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
 
+import sys
 from pathlib import Path
+
+from django.core.exceptions import ImproperlyConfigured
 from decouple import config
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _clean(value):
+    """Trim surrounding whitespace from environment values.
+
+    Copy/pasted credentials (notably Gmail App Passwords, which Google
+    displays in four-character groups) frequently carry stray whitespace.
+    """
+    return (value or '').strip() if isinstance(value, str) else value
 
 
 # Quick-start development settings - unsuitable for production
@@ -53,7 +65,9 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'rest_framework',
     'students',
+    'notifications',
 ]
 
 MIDDLEWARE = [
@@ -64,7 +78,6 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
 ]
 
@@ -165,19 +178,164 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'student_list'
 LOGOUT_REDIRECT_URL = 'login'
 
-# Email Configuration
-EMAIL_BACKEND = config('EMAIL_BACKEND', default='django.core.mail.backends.console.EmailBackend')
-EMAIL_HOST = config('EMAIL_HOST', default='smtp.gmail.com')
+# ==================== EMAIL CONFIGURATION ====================
+# Provider selection is environment-driven so the same code runs with the
+# console backend in development, locmem in tests, and SMTP in production.
+# See notifications/providers.py for the supported provider profiles.
+EMAIL_HOST = _clean(config('EMAIL_HOST', default='smtp.gmail.com'))
 EMAIL_PORT = config('EMAIL_PORT', default=587, cast=int)
 EMAIL_USE_TLS = config('EMAIL_USE_TLS', default=True, cast=bool)
-EMAIL_HOST_USER = config('EMAIL_HOST_USER', default='')
-EMAIL_HOST_PASSWORD = config('EMAIL_HOST_PASSWORD', default='')
-DEFAULT_FROM_EMAIL = config('DEFAULT_FROM_EMAIL', default='noreply@example.com')
-SERVER_EMAIL = config('SERVER_EMAIL', default='noreply@example.com')
+EMAIL_USE_SSL = config('EMAIL_USE_SSL', default=False, cast=bool)
+EMAIL_HOST_USER = _clean(config('EMAIL_HOST_USER', default=''))
+# Never log this value. Stripping avoids the common App Password whitespace bug.
+EMAIL_HOST_PASSWORD = _clean(config('EMAIL_HOST_PASSWORD', default=''))
+
+# If SMTP credentials are present, send real emails by default. Without them
+# fall back to the console backend. An explicit EMAIL_BACKEND in .env always
+# wins (e.g. set it to the console backend to force terminal output).
+_DEFAULT_EMAIL_BACKEND = (
+    'django.core.mail.backends.smtp.EmailBackend'
+    if (EMAIL_HOST_USER and EMAIL_HOST_PASSWORD)
+    else 'django.core.mail.backends.console.EmailBackend'
+)
+EMAIL_BACKEND = _clean(config('EMAIL_BACKEND', default=_DEFAULT_EMAIL_BACKEND))
+
+if EMAIL_USE_TLS and EMAIL_USE_SSL:
+    raise ImproperlyConfigured(
+        'EMAIL_USE_TLS and EMAIL_USE_SSL cannot both be enabled. '
+        'Use TLS on port 587 or SSL on port 465.'
+    )
+
+_configured_from = _clean(config('DEFAULT_FROM_EMAIL', default=''))
+DEFAULT_FROM_EMAIL = _configured_from or EMAIL_HOST_USER or 'noreply@example.com'
+SERVER_EMAIL = _clean(config('SERVER_EMAIL', default='')) or DEFAULT_FROM_EMAIL
+
+EMAIL_PROVIDER = _clean(config('EMAIL_PROVIDER', default='')).lower()
+if not EMAIL_PROVIDER:
+    if EMAIL_BACKEND.endswith('console.EmailBackend'):
+        EMAIL_PROVIDER = 'console'
+    elif EMAIL_BACKEND.endswith('locmem.EmailBackend'):
+        EMAIL_PROVIDER = 'locmem'
+    elif 'gmail' in EMAIL_HOST:
+        EMAIL_PROVIDER = 'gmail'
+    else:
+        EMAIL_PROVIDER = 'smtp'
 
 
-SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+# Only trust the reverse-proxy scheme header when the proxy is known to strip
+# client-supplied X-Forwarded-Proto values.
+if config('TRUST_PROXY_SSL_HEADER', default=True, cast=bool):
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
-    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage'
+            if DEBUG
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
+    },
+}
+
+
+# ==================== EMAIL / NOTIFICATION SYSTEM ====================
+
+# Branding and links used by HTML email templates.
+INSTITUTION_NAME = _clean(config('INSTITUTION_NAME', default='SANZA Univercity'))
+SUPPORT_EMAIL = _clean(config('SUPPORT_EMAIL', default='')) or DEFAULT_FROM_EMAIL
+FRONTEND_BASE_URL = _clean(config('FRONTEND_BASE_URL', default='http://localhost:8000')).rstrip('/')
+EMAIL_TIMEOUT = config('EMAIL_TIMEOUT', default=30, cast=int)
+
+# Delivery is synchronous by default so local development and the test suite
+# work without a Redis worker. Set NOTIFICATIONS_ASYNC_EMAIL=True in
+# production to route delivery through Celery.
+NOTIFICATIONS_ASYNC_EMAIL = config('NOTIFICATIONS_ASYNC_EMAIL', default=False, cast=bool)
+NOTIFICATIONS_MAX_EMAIL_ATTEMPTS = config(
+    'NOTIFICATIONS_MAX_EMAIL_ATTEMPTS', default=5, cast=int
+)
+NOTIFICATIONS_MAX_BULK_RECIPIENTS = config(
+    'NOTIFICATIONS_MAX_BULK_RECIPIENTS', default=500, cast=int
+)
+NOTIFICATIONS_ANNOUNCEMENT_RATE_LIMIT = config(
+    'NOTIFICATIONS_ANNOUNCEMENT_RATE_LIMIT', default=20, cast=int
+)
+NOTIFICATIONS_ANNOUNCEMENT_RATE_WINDOW = config(
+    'NOTIFICATIONS_ANNOUNCEMENT_RATE_WINDOW', default=3600, cast=int
+)
+# A PROCESSING log older than this is considered abandoned and may be retried.
+NOTIFICATIONS_STUCK_EMAIL_MINUTES = config(
+    'NOTIFICATIONS_STUCK_EMAIL_MINUTES', default=15, cast=int
+)
+# Delivery audit rows older than this can be purged by ``purge_email_logs``.
+NOTIFICATIONS_EMAIL_LOG_RETENTION_DAYS = config(
+    'NOTIFICATIONS_EMAIL_LOG_RETENTION_DAYS', default=180, cast=int
+)
+# Days before the due date when a fee reminder should be sent.
+NOTIFICATIONS_FEE_REMINDER_DAYS = config(
+    'NOTIFICATIONS_FEE_REMINDER_DAYS', default=7, cast=int
+)
+
+# The test runner sets DEBUG=False, so force a safe, non-networked backend.
+# This prevents accidental real SMTP delivery from any test module.
+if 'test' in sys.argv:
+    EMAIL_BACKEND = 'django.core.mail.backends.locmem.EmailBackend'
+    EMAIL_PROVIDER = 'locmem'
+    NOTIFICATIONS_ASYNC_EMAIL = False
+
+# Celery / Redis. Redis is only contacted when NOTIFICATIONS_ASYNC_EMAIL is
+# enabled (or when a worker is explicitly started).
+CELERY_BROKER_URL = config('CELERY_BROKER_URL', default='redis://localhost:6379/0')
+CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND', default='redis://localhost:6379/1')
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_RESULT_SERIALIZER = 'json'
+CELERY_TIMEZONE = TIME_ZONE
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 300
+CELERY_TASK_SOFT_TIME_LIMIT = 240
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TASK_ALWAYS_EAGER = config('CELERY_TASK_ALWAYS_EAGER', default=False, cast=bool)
+CELERY_TASK_EAGER_PROPAGATES = True
+
+# Scheduled maintenance. The worker unit shares these settings, so run a
+# separate ``celery beat`` process to activate them (see deployment docs).
+from celery.schedules import crontab  # noqa: E402
+
+CELERY_BEAT_SCHEDULE = {
+    'notifications-reap-stuck-emails': {
+        'task': 'notifications.tasks.reap_stuck_email_logs',
+        'schedule': 60 * 15,
+    },
+    'notifications-fee-reminders': {
+        'task': 'notifications.tasks.send_fee_reminders',
+        'schedule': crontab(hour=8, minute=0),
+    },
+    'notifications-low-attendance': {
+        'task': 'notifications.tasks.send_low_attendance_alerts',
+        'schedule': crontab(hour=8, minute=15),
+    },
+    'notifications-purge-email-logs': {
+        'task': 'notifications.tasks.purge_email_logs',
+        'schedule': crontab(hour=3, minute=0, day_of_week=0),
+    },
+}
+
+_API_RENDERERS = ['rest_framework.renderers.JSONRenderer']
+if DEBUG:
+    # The browsable API is a development aid; exposing it in production leaks
+    # endpoint documentation and form scaffolding.
+    _API_RENDERERS.append('rest_framework.renderers.BrowsableAPIRenderer')
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'rest_framework.authentication.SessionAuthentication',
+    ),
+    'DEFAULT_RENDERER_CLASSES': tuple(_API_RENDERERS),
+    'DEFAULT_PAGINATION_CLASS': 'rest_framework.pagination.PageNumberPagination',
+    'PAGE_SIZE': 20,
+    'DEFAULT_FILTER_BACKENDS': (
+        'rest_framework.filters.SearchFilter',
+        'rest_framework.filters.OrderingFilter',
+    ),
 }

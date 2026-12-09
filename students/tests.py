@@ -11,8 +11,8 @@ from decimal import Decimal
 import io
 
 from .models import (
-    Department, Course, Enrollment, Grade, Fee, Attendance, Transcript, DegreeAudit,
-    FacultyReport, Notification, Student, Faculty
+    Department, Course, Enrollment, Grade, Fee, Attendance, StaffAttendance, Transcript,
+    DegreeAudit, FacultyReport, Notification, Student, Faculty
 )
 from .email_service import send_notification_email, send_grade_released_email
 from .pdf_generator import generate_transcript_pdf, generate_faculty_report_pdf
@@ -702,3 +702,224 @@ class IntegrationTests(TestCase):
         # Verify transcript data
         self.assertEqual(transcript.student, self.student_profile)
         self.assertEqual(transcript.cumulative_gpa, 3.75)
+
+
+# ============================================================================
+# RBAC VIEW TESTS
+# ============================================================================
+
+class RBACViewTests(TestCase):
+    """Security regression tests for the three application roles."""
+
+    def setUp(self):
+        self.student_user = User.objects.create_user(username='rbac_student', password='pass123', role='student')
+        self.other_student_user = User.objects.create_user(username='rbac_other', password='pass123', role='student')
+        self.staff_user = User.objects.create_user(username='rbac_staff', password='pass123', role='staff')
+        self.principal_user = User.objects.create_user(username='rbac_principal', password='pass123', role='principal')
+
+        self.student = Student.objects.create(user=self.student_user, name='Student One', roll_number='RBAC1', email='one@test.com', phone='111', department='cse', date_of_birth='2000-01-01', enrollment_year=2024)
+        self.other_student = Student.objects.create(user=self.other_student_user, name='Student Two', roll_number='RBAC2', email='two@test.com', phone='222', department='cse', date_of_birth='2000-01-01', enrollment_year=2024)
+        self.department = Department.objects.create(code='RBAC', name='RBAC Department')
+        self.faculty = Faculty.objects.create(user=self.staff_user, employee_id='RBACF1', department='cse')
+        self.course = Course.objects.create(code='RBAC101', name='RBAC Course', department=self.department, instructor=self.faculty, semester=1)
+        Enrollment.objects.create(student=self.student, course=self.course, semester_year=2024, status='enrolled')
+
+    def test_student_cannot_open_principal_dashboard(self):
+        self.client.login(username='rbac_student', password='pass123')
+        response = self.client.get(reverse('admin_dashboard'))
+        self.assertEqual(response.status_code, 403)
+
+    def test_student_cannot_view_other_transcript(self):
+        from .models import Transcript
+        transcript = Transcript.objects.create(student=self.other_student)
+        self.client.login(username='rbac_student', password='pass123')
+        response = self.client.get(reverse('transcript_pdf', args=[transcript.id]))
+        self.assertIn(response.status_code, (403, 404))
+
+    def test_student_can_update_only_own_personal_fields(self):
+        self.client.login(username='rbac_student', password='pass123')
+        response = self.client.patch(
+            reverse('student_profile_update'),
+            data='{"phone":"999","name":"Hacked","email":"new@test.com"}',
+            content_type='application/json',
+        )
+        self.assertEqual(response.status_code, 302)
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.phone, '999')
+        self.assertEqual(self.student.name, 'Student One')
+
+    def test_staff_can_view_assigned_student_roster_only(self):
+        self.client.login(username='rbac_staff', password='pass123')
+        response = self.client.get(reverse('student_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Student One')
+        self.assertNotContains(response, 'Student Two')
+
+    def test_principal_can_open_administrative_pages(self):
+        self.client.login(username='rbac_principal', password='pass123')
+        self.assertEqual(self.client.get(reverse('admin_dashboard')).status_code, 200)
+
+    def test_delete_urls_reject_non_principal_role(self):
+        self.client.login(username='rbac_staff', password='pass123')
+        self.assertIn(self.client.post(reverse('student_delete', args=[self.student.id])).status_code, (403, 302))
+
+
+# ============================================================================
+# ATTENDANCE TESTS
+# ============================================================================
+
+class AttendanceTests(TestCase):
+    """Tests for batch student attendance and staff check-in workflows."""
+
+    def setUp(self):
+        self.staff_user = User.objects.create_user(
+            username='att_staff', password='pass123', role='faculty',
+            first_name='Att', last_name='Staff', department='cse',
+        )
+        self.principal_user = User.objects.create_user(
+            username='att_principal', password='pass123', role='principal',
+        )
+        self.student_user = User.objects.create_user(
+            username='att_student', password='pass123', role='student',
+        )
+        self.department = Department.objects.create(code='ATT', name='Attendance Department')
+        self.faculty = Faculty.objects.create(
+            user=self.staff_user, employee_id='ATTF1', department='cse',
+        )
+        self.course = Course.objects.create(
+            code='ATT101', name='Attendance Course', department=self.department,
+            instructor=self.faculty, semester=1,
+        )
+        self.student = Student.objects.create(
+            user=self.student_user, name='Attendance Student', roll_number='ATT1',
+            email='att@test.com', phone='123', department='cse',
+            date_of_birth='2000-01-01', enrollment_year=2024,
+        )
+        self.enrollment = Enrollment.objects.create(
+            student=self.student, course=self.course, semester_year=2024, status='enrolled',
+        )
+        self.today = timezone.localdate()
+
+    def test_staff_can_batch_mark_own_course(self):
+        self.client.login(username='att_staff', password='pass123')
+        response = self.client.post(reverse('attendance_mark'), {
+            'course': self.course.id,
+            'date': self.today.isoformat(),
+            f'status_{self.enrollment.id}': 'absent',
+            f'remarks_{self.enrollment.id}': 'Sick',
+        })
+        self.assertEqual(response.status_code, 302)
+        record = Attendance.objects.get(enrollment=self.enrollment, date=self.today)
+        self.assertEqual(record.status, 'absent')
+        self.assertEqual(record.remarks, 'Sick')
+        self.assertEqual(record.recorded_by, self.faculty)
+
+    def test_staff_cannot_mark_course_they_do_not_teach(self):
+        other_faculty_user = User.objects.create_user(
+            username='other_faculty', password='pass123', role='faculty',
+        )
+        other_faculty = Faculty.objects.create(
+            user=other_faculty_user, employee_id='ATTF2', department='ece',
+        )
+        other_course = Course.objects.create(
+            code='ATT102', name='Other Course', department=self.department,
+            instructor=other_faculty, semester=1,
+        )
+        Enrollment.objects.create(
+            student=self.student, course=other_course, semester_year=2024, status='enrolled',
+        )
+
+        self.client.login(username='att_staff', password='pass123')
+        response = self.client.post(reverse('attendance_mark'), {
+            'course': other_course.id,
+            'date': self.today.isoformat(),
+            f'status_{self.enrollment.id}': 'present',
+        })
+        self.assertIn(response.status_code, (200, 403))
+        self.assertFalse(Attendance.objects.filter(enrollment__course=other_course).exists())
+
+    def test_principal_can_batch_mark_any_course(self):
+        self.client.login(username='att_principal', password='pass123')
+        response = self.client.post(reverse('attendance_mark'), {
+            'course': self.course.id,
+            'date': self.today.isoformat(),
+            f'status_{self.enrollment.id}': 'late',
+        })
+        self.assertEqual(response.status_code, 302)
+        record = Attendance.objects.get(enrollment=self.enrollment, date=self.today)
+        self.assertEqual(record.status, 'late')
+
+    def test_student_cannot_access_attendance_mark(self):
+        self.client.login(username='att_student', password='pass123')
+        self.assertEqual(self.client.get(reverse('attendance_mark')).status_code, 403)
+
+    def test_attendance_mark_page_renders_roster(self):
+        self.client.login(username='att_staff', password='pass123')
+        response = self.client.get(reverse('attendance_mark'), {
+            'course': self.course.id,
+            'date': self.today.isoformat(),
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Attendance Student')
+
+    def test_principal_staff_attendance_pages_render(self):
+        self.client.login(username='att_principal', password='pass123')
+        self.assertEqual(self.client.get(reverse('staff_attendance_list')).status_code, 200)
+        self.assertEqual(self.client.get(reverse('staff_attendance_record')).status_code, 200)
+
+    def test_staff_attendance_page_renders_check_in(self):
+        self.client.login(username='att_staff', password='pass123')
+        response = self.client.get(reverse('staff_attendance_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Check In')
+
+    def test_student_attendance_list_renders_course_summary(self):
+        Attendance.objects.create(
+            enrollment=self.enrollment, date=self.today, status='present',
+        )
+        self.client.login(username='att_student', password='pass123')
+        response = self.client.get(reverse('attendance_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'ATT101')
+        self.assertContains(response, '100.0%')
+
+    def test_staff_check_in_creates_single_daily_record(self):
+        self.client.login(username='att_staff', password='pass123')
+        self.assertEqual(self.client.post(reverse('staff_attendance_check_in')).status_code, 302)
+        first = StaffAttendance.objects.get(user=self.staff_user, date=self.today)
+        self.assertIsNotNone(first.check_in)
+        self.assertEqual(first.status, 'present')
+
+        self.client.post(reverse('staff_attendance_check_in'))
+        self.assertEqual(
+            StaffAttendance.objects.filter(user=self.staff_user, date=self.today).count(), 1
+        )
+
+    def test_staff_check_out_updates_today_record(self):
+        self.client.login(username='att_staff', password='pass123')
+        self.client.post(reverse('staff_attendance_check_in'))
+        self.client.post(reverse('staff_attendance_check_out'))
+        record = StaffAttendance.objects.get(user=self.staff_user, date=self.today)
+        self.assertIsNotNone(record.check_out)
+        self.assertIsNotNone(record.hours_worked)
+
+    def test_principal_can_override_staff_attendance(self):
+        self.client.login(username='att_principal', password='pass123')
+        response = self.client.post(reverse('staff_attendance_record'), {
+            'date': self.today.isoformat(),
+            f'status_{self.staff_user.id}': 'absent',
+            f'remarks_{self.staff_user.id}': 'On leave',
+        })
+        self.assertEqual(response.status_code, 302)
+        record = StaffAttendance.objects.get(user=self.staff_user, date=self.today)
+        self.assertEqual(record.status, 'absent')
+        self.assertEqual(record.remarks, 'On leave')
+        self.assertEqual(record.recorded_by, self.principal_user)
+
+    def test_staff_cannot_open_principal_attendance_override(self):
+        self.client.login(username='att_staff', password='pass123')
+        self.assertEqual(self.client.get(reverse('staff_attendance_record')).status_code, 403)
+
+    def test_student_cannot_open_staff_attendance(self):
+        self.client.login(username='att_student', password='pass123')
+        self.assertEqual(self.client.get(reverse('staff_attendance_list')).status_code, 403)

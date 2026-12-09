@@ -1,0 +1,7 @@
+{% extends "notifications/emails/base.html" %}
+{% block eyebrow %}Account Created{% endblock %}
+{% block heading %}Welcome to {{ institution_name }}{% endblock %}
+{% block content %}
+<p>{{ message|linebreaksbr }}</p>
+<p>Use the button below to sign in. Keep your password private and contact support if you notice any unusual activity.</p>
+{% endblock %}

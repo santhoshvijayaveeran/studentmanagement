@@ -19,6 +19,9 @@
       <a href="{% url 'fee_list' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
         <span class="material-symbols-outlined text-lg">account_balance_wallet</span> View Fees
       </a>
+      <a href="{% url 'student_profile_update' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant/50 text-on-surface font-label-lg text-label-lg">
+        <span class="material-symbols-outlined text-lg">person</span> Update Profile
+      </a>
     </div>
   </section>
 
@@ -44,6 +47,7 @@
         <span class="w-9 h-9 rounded-lg bg-tertiary/10 flex items-center justify-center text-tertiary"><span class="material-symbols-outlined text-lg">fact_check</span></span>
       </div>
       <div class="font-display text-headline-lg text-on-surface leading-none mt-2">{{ attendance_percentage }}%</div>
+      <a href="{% url 'attendance_list' %}" class="font-label-sm text-label-sm text-primary font-semibold mt-2 inline-block hover:underline">View records →</a>
     </div>
     <div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
       <div class="flex items-center justify-between">

@@ -9,17 +9,68 @@
       <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase">
         <span class="w-2 h-2 rounded-full bg-secondary"></span> Academics
       </div>
-      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Attendance</h1>
-      <p class="font-body-md text-body-md text-on-surface-variant">Daily attendance records.</p>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Student Attendance</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Course-wise attendance records.</p>
     </div>
-    {% if user.is_faculty or user.is_staff or user.is_superuser %}
-    <a href="{% url 'attendance_record' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
-      <span class="material-symbols-outlined text-lg">add</span> Record Attendance
+    {% if rbac_is_staff or rbac_is_principal %}
+    <a href="{% url 'attendance_mark' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+      <span class="material-symbols-outlined text-lg">add</span> Mark Attendance
     </a>
     {% endif %}
   </section>
 
+  {% if course_summary %}
+  <section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
+    {% for summary in course_summary %}
+    <div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <p class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold truncate">{{ summary.enrollment__course__code }}</p>
+          <p class="font-label-sm text-label-sm text-on-surface-variant truncate">{{ summary.enrollment__course__name }}</p>
+        </div>
+        <span class="w-9 h-9 rounded-lg bg-tertiary/10 flex items-center justify-center text-tertiary flex-shrink-0"><span class="material-symbols-outlined text-lg">fact_check</span></span>
+      </div>
+      <div class="font-display text-headline-lg text-on-surface leading-none mt-3">{{ summary.percentage }}%</div>
+      <span class="font-label-sm text-label-sm text-on-surface-variant">{{ summary.attended }} attended of {{ summary.total }} classes</span>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
   <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-outline-variant/20">
+      <form method="get" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-sm items-end">
+        <div>
+          <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Course</label>
+          <select name="course" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all">
+            <option value="">All courses</option>
+            {% for course in courses %}
+            <option value="{{ course.id }}" {% if selected_course == course.id|stringformat:"s" %}selected{% endif %}>{{ course.code }} — {{ course.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Date</label>
+          <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all"/>
+        </div>
+        <div>
+          <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Status</label>
+          <select name="status" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all">
+            <option value="">All statuses</option>
+            {% for value, label in status_choices %}
+            <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="flex items-center gap-space-sm">
+          <button type="submit" class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+            <span class="material-symbols-outlined text-lg">filter_list</span> Filter
+          </button>
+          <a href="{% url 'attendance_list' %}" class="px-4 py-2.5 rounded-xl border border-outline-variant/50 text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all">Reset</a>
+        </div>
+      </form>
+    </div>
+
     {% if attendance %}
     <div class="overflow-x-auto">
       <table class="w-full text-left">
@@ -30,13 +81,16 @@
             <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Date</th>
             <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Status</th>
             <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Remarks</th>
-            {% if user.is_faculty or user.is_staff or user.is_superuser %}<th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-right">Actions</th>{% endif %}
+            {% if rbac_is_staff or rbac_is_principal %}<th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-right">Actions</th>{% endif %}
           </tr>
         </thead>
         <tbody>
           {% for record in attendance %}
           <tr class="border-t border-outline-variant/15 hover:bg-surface-container-low/60">
-            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface font-medium">{{ record.enrollment.student.name }}</td>
+            <td class="px-5 py-3">
+              <p class="font-body-sm text-body-sm text-on-surface font-medium">{{ record.enrollment.student.name }}</p>
+              <p class="font-label-sm text-label-sm text-on-surface-variant">{{ record.enrollment.student.roll_number }}</p>
+            </td>
             <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.enrollment.course.code }}</td>
             <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.date|date:"M d, Y" }}</td>
             <td class="px-5 py-3">
@@ -49,7 +103,7 @@
               </span>
             </td>
             <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.remarks|default:"—" }}</td>
-            {% if user.is_faculty or user.is_staff or user.is_superuser %}
+            {% if rbac_is_staff or rbac_is_principal %}
             <td class="px-5 py-3 text-right">
               <a href="{% url 'attendance_update' record.id %}" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors inline-flex"><span class="material-symbols-outlined text-lg">edit</span></a>
             </td>

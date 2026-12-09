@@ -24,5 +24,7 @@ urlpatterns = [
     path('logout/', RedirectView.as_view(url='/students/logout/', permanent=False)),
     path('register/', RedirectView.as_view(url='/students/register/', permanent=False)),
     path('admin/', admin.site.urls),
+    path('notifications/', include('notifications.urls')),
+    path('api/notifications/', include('notifications.api_urls')),
     path('students/', include('students.urls')),
 ]

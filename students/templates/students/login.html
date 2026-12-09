@@ -69,7 +69,10 @@
           <input type="checkbox" class="w-4 h-4 rounded border-outline-variant text-primary focus:ring-primary/30">
           Remember me
         </label>
-        <a href="{% url 'register' %}" class="font-label-md text-label-md text-primary font-semibold hover:underline">Create account</a>
+        <div class="flex items-center gap-space-md">
+          <a href="{% url 'password_reset' %}" class="font-label-md text-label-md text-on-surface-variant hover:text-primary hover:underline">Forgot password?</a>
+          <a href="{% url 'register' %}" class="font-label-md text-label-md text-primary font-semibold hover:underline">Create account</a>
+        </div>
       </div>
       <button type="submit" class="mt-1 w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
         Access Dashboard <span class="material-symbols-outlined text-lg">arrow_forward</span>

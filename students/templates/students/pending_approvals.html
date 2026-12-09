@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Account Approvals{% endblock %}
+{% block breadcrumb %}Account Approvals{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-space-lg">
+  <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+    <div>
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase"><span class="w-2 h-2 rounded-full bg-secondary"></span> Administration</div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Account Approvals</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Review staff and faculty self-registrations before granting portal access.</p>
+    </div>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm overflow-hidden">
+    {% if pending_users %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left">
+        <thead class="bg-surface-container-low"><tr>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Name</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Username</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Email</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Role</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Registered</th>
+          <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Actions</th>
+        </tr></thead>
+        <tbody>
+          {% for pending in pending_users %}
+          <tr class="border-t border-outline-variant/15 align-top">
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface font-medium">{{ pending.get_full_name|default:pending.username }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ pending.username }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ pending.email|default:"—" }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ pending.get_role_display }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ pending.date_joined|date:"M d, Y H:i" }}</td>
+            <td class="px-5 py-3">
+              <div class="flex flex-col gap-space-xs">
+                <form method="post" action="{% url 'approve_user' pending.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-success-container text-on-success-container border border-success/20 font-label-sm text-label-sm hover:opacity-80">Approve</button>
+                </form>
+                <form method="post" action="{% url 'reject_user' pending.pk %}" class="flex flex-col gap-1">
+                  {% csrf_token %}
+                  <input type="text" name="reason" maxlength="200" placeholder="Reason (optional)" class="px-2 py-1.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest font-body-sm text-body-sm"/>
+                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-error-container text-on-error-container border border-error/20 font-label-sm text-label-sm hover:opacity-80">Reject</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="py-16 text-center"><span class="material-symbols-outlined text-4xl text-outline">verified_user</span><p class="font-body-md text-body-md text-on-surface-variant mt-2">No pending registrations.</p></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

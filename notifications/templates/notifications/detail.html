@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ notification.title }}{% endblock %}
+{% block breadcrumb %}Notification{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto flex flex-col gap-space-lg">
+  <a href="{% url 'notifications:list' %}" class="inline-flex items-center gap-1 font-label-md text-label-md text-primary font-semibold hover:underline w-fit">
+    <span class="material-symbols-outlined text-lg">arrow_back</span> Back to notifications
+  </a>
+  <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm p-8">
+    <div class="flex items-center gap-space-sm mb-4">
+      <span class="w-11 h-11 rounded-full bg-primary/10 flex items-center justify-center text-primary flex-shrink-0"><span class="material-symbols-outlined text-xl">notifications</span></span>
+      <div>
+        <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-[11px] font-semibold uppercase">{{ notification.get_notification_type_display }}</span>
+        <p class="font-label-sm text-label-sm text-on-surface-variant mt-1">{{ notification.created_at|date:"M d, Y · g:i A" }}</p>
+      </div>
+    </div>
+    <h1 class="font-headline-sm text-headline-sm text-on-surface mb-3">{{ notification.title }}</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant whitespace-pre-line">{{ notification.message }}</p>
+  </div>
+</div>
+{% endblock %}

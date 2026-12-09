@@ -1,0 +1,7 @@
+{% extends "notifications/emails/base.html" %}
+{% block eyebrow %}Payment Received{% endblock %}
+{% block heading %}Fee payment confirmed{% endblock %}
+{% block content %}
+<p>{{ message|linebreaksbr }}</p>
+<p>Thank you. Please keep this email as a record of your payment.</p>
+{% endblock %}

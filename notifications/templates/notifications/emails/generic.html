@@ -1,0 +1,6 @@
+{% extends "notifications/emails/base.html" %}
+{% block eyebrow %}{{ notification_type|default:"Notification" }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<p>{{ message|linebreaksbr }}</p>
+{% endblock %}

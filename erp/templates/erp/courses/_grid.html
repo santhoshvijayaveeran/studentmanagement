@@ -1,0 +1,33 @@
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-space-md mt-4">
+  {% for course in courses %}
+  <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 flex flex-col gap-3">
+    <div class="flex items-start justify-between gap-2">
+      <div class="min-w-0">
+        <a href="{% url 'erp_course_detail' course.id %}" class="font-title-md text-title-md font-semibold text-on-surface hover:text-primary block truncate">{{ course.code }}</a>
+        <p class="font-label-sm text-label-sm text-on-surface-variant truncate">{{ course.name }}</p>
+      </div>
+      <span class="erp-badge {% if course.status == 'active' %}erp-badge-green{% else %}erp-badge-gray{% endif %}">{{ course.get_status_display }}</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <span class="erp-badge erp-badge-blue">{{ course.credits }} credits</span>
+      <span class="erp-badge erp-badge-gray">{{ course.get_course_type_display }}</span>
+      {% if course.is_lab %}<span class="erp-badge erp-badge-blue">Lab</span>{% endif %}
+    </div>
+    <div class="flex flex-col gap-1 font-label-sm text-label-sm text-on-surface-variant">
+      <span>{{ course.department.name|default:"No department" }}</span>
+      <span>{{ course.instructor.user.get_full_name|default:"Unassigned" }}</span>
+      <span>{{ course.semester }} · {{ course.room|default:"Room TBA" }} · {{ course.schedule|default:"Schedule TBA" }}</span>
+    </div>
+    <div>
+      <div class="flex justify-between text-[11px] font-label-sm text-on-surface-variant mb-1"><span>Enrollment</span><span class="font-medium text-on-surface">{{ course.enrolled_count_value }}/{{ course.capacity }}</span></div>
+      <div class="w-full h-1.5 rounded-full bg-surface-container"><div class="h-1.5 rounded-full bg-gradient-to-r from-primary to-secondary" style="width:{% widthratio course.enrolled_count_value course.capacity 100 %}%"></div></div>
+    </div>
+    <div class="flex items-center justify-end gap-1 pt-2 border-t border-outline-variant/20">
+      <a href="{% url 'erp_course_detail' course.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2">Open</a>
+      {% if 'update' in permissions.courses %}<a href="{% url 'erp_course_edit' course.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2">Edit</a>{% endif %}
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-span-full text-center py-10 text-on-surface-variant font-body-sm">No courses match these filters.</div>
+  {% endfor %}
+</div>

@@ -1,0 +1,124 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-studentmanagement}
+      POSTGRES_USER: ${DB_USER:-studentmanagement}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change-me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-studentmanagement} -d ${DB_NAME:-studentmanagement}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  web:
+    build: .
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: studentmanagement.settings.production
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-studentmanagement}
+      DB_USER: ${DB_USER:-studentmanagement}
+      DB_PASSWORD: ${DB_PASSWORD:-change-me}
+      DB_PORT: "5432"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+      SECURE_SSL_REDIRECT: ${SECURE_SSL_REDIRECT:-False}
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-False}
+      CSRF_COOKIE_SECURE: ${CSRF_COOKIE_SECURE:-False}
+    volumes:
+      - static_files:/app/staticfiles
+      - media_files:/app/media
+      - logs:/app/logs
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/healthz/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    restart: unless-stopped
+
+  worker:
+    build: .
+    command: ["celery", "-A", "studentmanagement", "worker", "--loglevel=info"]
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: studentmanagement.settings.production
+      RUN_MIGRATIONS: "0"
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-studentmanagement}
+      DB_USER: ${DB_USER:-studentmanagement}
+      DB_PASSWORD: ${DB_PASSWORD:-change-me}
+      DB_PORT: "5432"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    volumes:
+      - media_files:/app/media
+      - logs:/app/logs
+    depends_on:
+      web:
+        condition: service_started
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  beat:
+    build: .
+    command: ["celery", "-A", "studentmanagement", "beat", "--loglevel=info"]
+    env_file: .env
+    environment:
+      DJANGO_SETTINGS_MODULE: studentmanagement.settings.production
+      RUN_MIGRATIONS: "0"
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-studentmanagement}
+      DB_USER: ${DB_USER:-studentmanagement}
+      DB_PASSWORD: ${DB_PASSWORD:-change-me}
+      DB_PORT: "5432"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      CELERY_RESULT_BACKEND: redis://redis:6379/1
+    volumes:
+      - logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro,z
+      - static_files:/var/www/staticfiles:ro
+      - media_files:/var/www/media:ro
+    depends_on:
+      web:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  static_files:
+  media_files:
+  logs:

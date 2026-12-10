@@ -1,0 +1,58 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Sign In · Nexus University ERP</title>
+{% include "partials/_design_tokens.html" %}
+<link rel="stylesheet" href="{% static 'erp/css/nexus.css' %}"/>
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex items-center justify-center p-4 lg:p-8">
+<div class="w-full max-w-5xl grid lg:grid-cols-5 rounded-2xl overflow-hidden shadow-2xl shadow-primary/10 border border-outline-variant/20">
+  <div class="hidden lg:flex lg:col-span-2 flex-col justify-between p-10 bg-inverse-surface relative overflow-hidden">
+    <div class="absolute inset-0 opacity-30" style="background:radial-gradient(circle at 20% 20%, rgba(124,58,237,0.35) 0%, transparent 55%);"></div>
+    <div class="relative z-10 flex items-center gap-3">
+      <div class="h-10 w-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-on-primary font-display text-xl">N</div>
+      <div class="flex flex-col leading-tight">
+        <span class="font-title-md text-title-md text-inverse-on-surface">Nexus University</span>
+        <span class="font-label-sm text-label-sm text-outline-variant uppercase tracking-wider">Enterprise ERP</span>
+      </div>
+    </div>
+    <div class="relative z-10">
+      <span class="inline-block px-3 py-1 rounded-full bg-inverse-on-surface/10 text-inverse-on-surface font-label-sm text-label-sm uppercase tracking-wider mb-4">Institutional Intelligence</span>
+      <h1 class="font-display text-inverse-on-surface leading-tight mb-3">One console for the whole campus.</h1>
+      <p class="font-body-md text-body-md text-inverse-on-surface/70 max-w-xs">Students, faculty, curriculum, assessment and finance — connected to one secure source of truth.</p>
+    </div>
+    <p class="relative z-10 font-label-sm text-label-sm text-inverse-on-surface/50">© {% now "Y" %} Nexus University</p>
+  </div>
+  <div class="lg:col-span-3 bg-surface-container-lowest p-8 sm:p-12 flex flex-col justify-center">
+    <h2 class="font-headline-lg text-headline-lg text-on-surface mb-1">Console Sign In</h2>
+    <p class="font-body-md text-body-md text-on-surface-variant mb-8">Enter your institutional credentials to continue.</p>
+    {% if messages %}
+    <div class="flex flex-col gap-2 mb-6">
+      {% for message in messages %}
+      <div class="flex items-center gap-2 px-4 py-3 rounded-xl border {% if message.tags == 'error' %}bg-error-container text-on-error-container border-error/20{% else %}bg-primary/5 text-primary border-primary/20{% endif %} font-body-sm text-body-sm">
+        <span class="material-symbols-outlined text-lg">{% if message.tags == 'error' %}error{% else %}info{% endif %}</span><span>{{ message }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <form method="post" action="{% url 'erp_login' %}{% if request.GET.next %}?next={{ request.GET.next|urlencode }}{% endif %}" class="flex flex-col gap-5">
+      {% csrf_token %}
+      <div>
+        <label class="block font-label-lg text-label-lg text-on-surface mb-1.5" for="username">Username</label>
+        <input id="username" name="username" required autofocus class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15" placeholder="e.g. dean.thorne"/>
+      </div>
+      <div>
+        <label class="block font-label-lg text-label-lg text-on-surface mb-1.5" for="password">Password</label>
+        <input id="password" name="password" type="password" required class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15" placeholder="Enter your password"/>
+      </div>
+      <button type="submit" class="mt-1 w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+        Access Dashboard <span class="material-symbols-outlined text-lg">arrow_forward</span>
+      </button>
+    </form>
+    <p class="mt-6 font-label-sm text-label-sm text-on-surface-variant">Need a student or staff account? <a class="text-primary font-semibold hover:underline" href="{% url 'register' %}">Create account</a></p>
+  </div>
+</div>
+</body>
+</html>

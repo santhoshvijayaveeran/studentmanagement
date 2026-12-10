@@ -4,7 +4,7 @@ import os
 
 from celery import Celery
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'studentmanagement.settings')
+os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'studentmanagement.settings.development')
 
 app = Celery('studentmanagement')
 app.config_from_object('django.conf:settings', namespace='CELERY')

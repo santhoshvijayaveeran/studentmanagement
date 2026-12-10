@@ -57,7 +57,7 @@ def send_notification_email(self, email_log_id: str):
     try:
         with transaction.atomic():
             log = (
-                EmailLog.objects.select_for_update()
+                EmailLog.objects.select_for_update(of=('self',))
                 .select_related('notification')
                 .filter(pk=email_log_id)
                 .first()

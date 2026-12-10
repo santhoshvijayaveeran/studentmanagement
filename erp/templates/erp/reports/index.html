@@ -1,0 +1,65 @@
+{% extends "erp/base.html" %}
+{% block title %}Reports &amp; Analytics{% endblock %}
+{% block breadcrumb %}Reports{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div>
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase"><span class="w-2 h-2 rounded-full bg-secondary"></span>Institutional Intelligence</div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Reports &amp; Analytics</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Academic performance across departments and the current financial position.</p>
+    </div>
+    <div class="flex items-center gap-space-sm flex-wrap">
+      <a href="{% url 'erp_activity_log' %}" class="erp-btn erp-btn-ghost"><span class="material-symbols-outlined text-lg">history</span>Audit Trail</a>
+      {% if 'export' in permissions.reports %}
+      <a href="{% url 'erp_reports_export' %}?kind=academic" class="erp-btn erp-btn-ghost"><span class="material-symbols-outlined text-lg">file_download</span>Academic CSV</a>
+      <a href="{% url 'erp_reports_export' %}?kind=finance" class="erp-btn erp-btn-primary"><span class="material-symbols-outlined text-lg">file_download</span>Finance CSV</a>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-space-sm">
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Students</span><div class="font-display text-headline-md text-on-surface mt-2">{{ academic.summary.total_students }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Average CGPA</span><div class="font-display text-headline-md text-on-surface mt-2">{{ academic.grades.average_cgpa }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">{{ academic.grades.honor_roll }} on honor roll</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Attendance</span><div class="font-display text-headline-md text-secondary mt-2">{{ academic.summary.attendance_rate }}%</div><span class="font-label-sm text-label-sm text-on-surface-variant">{{ academic.summary.attendance_total }} records</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Collected</span><div class="font-display text-headline-md text-on-surface mt-2">${{ finance.summary.collected|floatformat:0 }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">{{ finance.summary.collection_rate }}% clearance</span></div>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-space-md">
+    <section class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Department GPA vs Benchmark ({{ benchmark }})</h2>
+      <div class="flex flex-col gap-3">
+        {% for dept in academic.departments %}
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between font-body-sm"><span class="font-semibold">{{ dept.name }}</span><span class="text-on-surface-variant">{{ dept.student_count }} students · GPA {{ dept.gpa }}</span></div>
+          <div class="relative h-3 rounded-full bg-surface-container"><div class="h-3 rounded-full bg-gradient-to-r from-secondary to-primary" style="width:{% widthratio dept.gpa 4 100 %}%"></div><div class="absolute top-0 bottom-0 w-0.5 bg-on-surface-variant/40" style="left:{% widthratio benchmark 4 100 %}%"></div></div>
+        </div>
+        {% empty %}<p class="font-body-sm text-on-surface-variant">No department GPA data yet.</p>{% endfor %}
+      </div>
+    </section>
+
+    <section class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Fee Composition</h2>
+      <div class="flex flex-col gap-3">
+        {% for item in finance.composition %}
+        <div class="flex flex-col gap-1">
+          <div class="flex justify-between font-body-sm"><span class="font-semibold">{{ item.label }}</span><span class="text-on-surface-variant">${{ item.total }} · {{ item.share }}%</span></div>
+          <div class="h-2 rounded-full bg-surface-container"><div class="h-2 rounded-full bg-primary" style="width:{{ item.share }}%"></div></div>
+        </div>
+        {% empty %}<p class="font-body-sm text-on-surface-variant">No invoices yet.</p>{% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <section class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Top Outstanding Balances</h2>
+    <div class="overflow-x-auto rounded-xl border border-outline-variant/20">
+      <table class="erp-table"><thead><tr><th>Student</th><th>Roll No.</th><th>Invoice</th><th>Balance</th><th>Due</th></tr></thead><tbody>
+        {% for row in finance.top_outstanding %}
+        <tr><td class="font-label-md">{{ row.student }}</td><td>{{ row.roll_number }}</td><td>{{ row.invoice }}</td><td class="font-semibold text-error">${{ row.balance }}</td><td>{{ row.due_date }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-center py-6 text-on-surface-variant">No outstanding balances.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </section>
+</div>
+{% endblock %}

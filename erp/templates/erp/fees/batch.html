@@ -1,0 +1,22 @@
+{% extends "erp/base.html" %}
+{% block title %}Batch Invoicing{% endblock %}
+{% block breadcrumb %}Fees / Batch Invoicing{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg max-w-3xl">
+  <section class="flex items-center justify-between gap-space-md">
+    <div><h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Batch Invoicing</h1><p class="font-body-sm text-body-sm text-on-surface-variant">Generate invoices for all active students. Existing invoices for the same category, term and year are skipped.</p></div>
+    <a href="{% url 'erp_fees' %}" class="erp-btn erp-btn-ghost">Back</a>
+  </section>
+  <form method="post" class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-md">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="px-3 py-2 rounded-lg bg-error/10 border border-error/30 text-error font-body-sm">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+      {% for field in form %}{% include "erp/partials/field.html" with field=field %}{% endfor %}
+    </div>
+    <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/20">
+      <a href="{% url 'erp_fees' %}" class="erp-btn erp-btn-ghost">Cancel</a>
+      <button type="submit" class="erp-btn erp-btn-primary">Generate invoices</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "erp/base.html" %}
+{% block title %}Import Students{% endblock %}
+{% block breadcrumb %}Students / Import{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg max-w-3xl">
+  <section><h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Import Student Records</h1><p class="font-body-sm text-body-sm text-on-surface-variant">Upload a UTF-8 CSV with columns: roll_number, name, email, phone, department, date_of_birth, enrollment_year, program.</p></section>
+  {% if result %}<div class="px-4 py-3 rounded-xl bg-primary/5 border border-primary/20 text-primary font-body-sm">Created {{ result.created }} · Skipped {{ result.skipped }}</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col gap-space-md">
+    {% csrf_token %}
+    {% for field in form %}{% include "erp/partials/field.html" with field=field %}{% endfor %}
+    <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/20">
+      <a href="{% url 'erp_students' %}" class="erp-btn erp-btn-ghost">Back</a>
+      <button type="submit" class="erp-btn erp-btn-primary">Upload &amp; import</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

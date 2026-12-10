@@ -1,0 +1,20 @@
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="flex flex-wrap items-center justify-between gap-2 mt-4">
+  <span class="font-label-sm text-label-sm text-on-surface-variant">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ page_obj.paginator.count }} records</span>
+  <div class="flex items-center gap-1">
+    {% if page_obj.has_previous %}
+      <a class="erp-btn erp-btn-ghost !py-1" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+    {% endif %}
+    {% for num in page_obj.paginator.page_range %}
+      {% if num == page_obj.number %}
+        <span class="erp-btn erp-btn-primary !py-1 !px-3">{{ num }}</span>
+      {% elif num > page_obj.number|add:-3 and num < page_obj.number|add:3 %}
+        <a class="erp-btn erp-btn-ghost !py-1 !px-3" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ num }}">{{ num }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if page_obj.has_next %}
+      <a class="erp-btn erp-btn-ghost !py-1" href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}

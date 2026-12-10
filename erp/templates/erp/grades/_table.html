@@ -1,0 +1,29 @@
+<div class="mt-4 overflow-x-auto rounded-xl border border-outline-variant/20">
+  <table class="erp-table">
+    <thead><tr><th class="w-10"><input id="selectAll" type="checkbox" class="w-4 h-4 rounded border-outline-variant text-primary"/></th><th>Student</th><th>Course</th><th>Assignment</th><th>Midterm</th><th>Lab</th><th>Final</th><th>Total</th><th>Grade</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+    <tbody>
+      {% for grade in grades %}
+      <tr>
+        <td><input type="checkbox" name="ids" value="{{ grade.id }}" class="w-4 h-4 rounded border-outline-variant text-primary"/></td>
+        <td><p class="font-label-md text-label-md font-semibold">{{ grade.enrollment.student.name }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ grade.enrollment.student.roll_number }}</p></td>
+        <td><p class="font-label-md">{{ grade.enrollment.course.code }}</p><p class="font-label-sm text-label-sm text-on-surface-variant truncate">{{ grade.enrollment.course.name }}</p></td>
+        <td>{{ grade.assignment_marks|floatformat:1 }}</td>
+        <td>{{ grade.midterm_marks|floatformat:1 }}</td>
+        <td>{{ grade.lab_marks|floatformat:1 }}</td>
+        <td>{{ grade.final_marks|floatformat:1 }}</td>
+        <td class="font-semibold">{{ grade.total_marks }}</td>
+        <td><span class="erp-badge erp-badge-blue">{{ grade.grade }}</span></td>
+        <td>
+          <span class="erp-badge {% if grade.moderation_status == 'verified' %}erp-badge-green{% elif grade.moderation_status == 'flagged' %}erp-badge-red{% else %}erp-badge-gray{% endif %}">{{ grade.get_moderation_status_display }}</span>
+          {% if grade.released %}<span class="erp-badge erp-badge-green">Published</span>{% endif %}
+        </td>
+        <td class="text-right">
+          {% if 'update' in permissions.grades %}<a href="{% url 'erp_grade_edit' grade.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2">Edit</a>{% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="11" class="text-center py-8 text-on-surface-variant font-body-sm">No grade records match these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

@@ -4,7 +4,6 @@ from datetime import date, time, timedelta
 
 from django.core import mail
 from django.test import TestCase, override_settings
-from rest_framework.test import APIClient
 
 from students.models import (
     Course,
@@ -182,7 +181,7 @@ class EmailTaskTests(TestCase):
 
 
 @override_settings(**TEST_SETTINGS)
-class NotificationAPITests(TestCase):
+class NotificationViewTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             username='api_student', password='pass123', email='api@test.edu',
@@ -196,11 +195,11 @@ class NotificationAPITests(TestCase):
             username='api_principal', password='pass123', email='principal@test.edu',
             role='principal',
         )
-        self.client = APIClient()
 
     def test_authentication_required(self):
-        response = self.client.get('/api/notifications/')
-        self.assertEqual(response.status_code, 403)
+        response = self.client.get('/notifications/')
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login/', response['Location'])
 
     def test_list_only_own_notifications(self):
         Notification.objects.create(
@@ -209,29 +208,29 @@ class NotificationAPITests(TestCase):
         Notification.objects.create(
             recipient=self.other, title='Theirs', message='Theirs', notification_type='ACCOUNT'
         )
-        self.client.force_authenticate(self.user)
-        response = self.client.get('/api/notifications/')
+        self.client.force_login(self.user)
+        response = self.client.get('/notifications/')
         self.assertEqual(response.status_code, 200)
-        titles = [item['title'] for item in response.data['results']]
+        titles = [item.title for item in response.context['notifications']]
         self.assertEqual(titles, ['Mine'])
 
     def test_detail_of_another_user_is_not_found(self):
         notification = Notification.objects.create(
             recipient=self.other, title='Private', message='Private', notification_type='ACCOUNT'
         )
-        self.client.force_authenticate(self.user)
-        response = self.client.get(f'/api/notifications/{notification.pk}/')
+        self.client.force_login(self.user)
+        response = self.client.get(f'/notifications/{notification.pk}/')
         self.assertEqual(response.status_code, 404)
 
     def test_mark_read_and_unread_count(self):
         notification = Notification.objects.create(
             recipient=self.user, title='Read me', message='x', notification_type='ACCOUNT'
         )
-        self.client.force_authenticate(self.user)
-        count = self.client.get('/api/notifications/unread-count/')
-        self.assertEqual(count.data['unread_count'], 1)
-        response = self.client.patch(f'/api/notifications/{notification.pk}/read/')
-        self.assertEqual(response.status_code, 200)
+        self.client.force_login(self.user)
+        page = self.client.get('/notifications/')
+        self.assertEqual(page.context['unread_count'], 1)
+        response = self.client.post(f'/notifications/{notification.pk}/read/')
+        self.assertEqual(response.status_code, 302)
         notification.refresh_from_db()
         self.assertTrue(notification.is_read)
 
@@ -240,59 +239,59 @@ class NotificationAPITests(TestCase):
             Notification.objects.create(
                 recipient=self.user, title='x', message='x', notification_type='ACCOUNT'
             )
-        self.client.force_authenticate(self.user)
-        response = self.client.post('/api/notifications/mark-all-read/')
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data['updated'], 3)
-
-    def test_preferences_get_and_patch(self):
-        self.client.force_authenticate(self.user)
-        response = self.client.get('/api/notifications/preferences/')
-        self.assertEqual(response.status_code, 200)
-        response = self.client.patch(
-            '/api/notifications/preferences/', {'fee_emails': False}, format='json'
+        self.client.force_login(self.user)
+        response = self.client.post('/notifications/mark-all-read/')
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            Notification.objects.filter(recipient=self.user, is_read=False).count(), 0
         )
+
+    def test_preferences_get_and_post(self):
+        self.client.force_login(self.user)
+        response = self.client.get('/notifications/preferences/')
         self.assertEqual(response.status_code, 200)
-        self.assertFalse(response.data['fee_emails'])
+        response = self.client.post('/notifications/preferences/', {
+            'account_emails': 'on',
+            'academic_emails': 'on',
+            'attendance_emails': 'on',
+            'announcement_emails': 'on',
+        })
+        self.assertEqual(response.status_code, 302)
+        pref = EmailPreference.objects.get(user=self.user)
+        self.assertFalse(pref.fee_emails)
 
     def test_email_history_only_own(self):
         notify_user(self.user, 'History', 'Body', NotificationType.ACCOUNT)
         notify_user(self.other, 'Other history', 'Body', NotificationType.ACCOUNT)
-        self.client.force_authenticate(self.user)
-        response = self.client.get('/api/notifications/email-history/')
+        self.client.force_login(self.user)
+        response = self.client.get('/notifications/')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data['results']), 1)
-        self.assertNotIn('context_data', response.data['results'][0])
+        logs = list(response.context['notifications'])
+        self.assertEqual(len(logs), 1)
 
     def test_student_cannot_access_admin_logs(self):
-        self.client.force_authenticate(self.user)
-        self.assertEqual(
-            self.client.get('/api/notifications/admin/email-logs/').status_code, 403
-        )
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get('/notifications/admin/email-logs/').status_code, 403)
 
     def test_principal_can_access_admin_logs(self):
-        self.client.force_authenticate(self.principal)
-        self.assertEqual(
-            self.client.get('/api/notifications/admin/email-logs/').status_code, 200
-        )
+        self.client.force_login(self.principal)
+        self.assertEqual(self.client.get('/notifications/admin/email-logs/').status_code, 200)
 
     def test_student_cannot_send_announcement(self):
-        self.client.force_authenticate(self.user)
+        self.client.force_login(self.user)
         response = self.client.post(
-            '/api/notifications/admin/send-announcement/',
+            '/notifications/admin/send-announcement/',
             {'title': 'x', 'message': 'y', 'roles': ['student']},
-            format='json',
         )
         self.assertEqual(response.status_code, 403)
 
     def test_principal_can_send_announcement(self):
-        self.client.force_authenticate(self.principal)
+        self.client.force_login(self.principal)
         response = self.client.post(
-            '/api/notifications/admin/send-announcement/',
-            {'title': 'Notice', 'message': 'Hello', 'roles': ['student'], 'send_email': False},
-            format='json',
+            '/notifications/admin/send-announcement/',
+            {'title': 'Notice', 'message': 'Hello', 'roles': ['student']},
         )
-        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.status_code, 302)
         self.assertTrue(Notification.objects.filter(recipient=self.user, title='Notice').exists())
 
     def test_html_notification_center_pages(self):
@@ -315,14 +314,13 @@ class NotificationAPITests(TestCase):
             status=EmailLog.Status.FAILED,
             context_data={'message': 'x', 'recipient_name': 'User'},
         )
-        self.client.force_authenticate(self.principal)
-        response = self.client.post(f'/api/notifications/admin/retry/{log.pk}/')
-        self.assertEqual(response.status_code, 202)
+        self.client.force_login(self.principal)
+        response = self.client.post(f'/notifications/admin/email-logs/{log.pk}/retry/')
+        self.assertEqual(response.status_code, 302)
         log.refresh_from_db()
         self.assertEqual(log.status, EmailLog.Status.SENT)
 
 
-@override_settings(**TEST_SETTINGS)
 class EventHelperTests(TestCase):
     """Business-event helpers create the right notification and email."""
 

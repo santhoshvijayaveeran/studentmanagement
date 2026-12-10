@@ -7,62 +7,214 @@
   <title>{% block title %}{{ title }}{% endblock %}</title>
   <style>
     body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
-    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
-    img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
-    body { margin: 0; padding: 0; width: 100% !important; background: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; }
-    .wrapper { width: 100%; background: #f1f5f9; padding: 28px 12px; }
-    .container { max-width: 620px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; }
-    .header { background: #4f46e5; background-image: linear-gradient(135deg, #7c3aed 0%, #4f46e5 100%); padding: 30px 32px; }
-    .brand { color: #ffffff; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; margin: 0; }
-    .brand-sub { color: #ddd6fe; font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em; margin: 6px 0 0; }
-    .body { padding: 34px 32px 28px; }
-    .eyebrow { display: inline-block; background: #eef2ff; color: #4338ca; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 5px 10px; border-radius: 999px; margin-bottom: 18px; }
-    h1 { font-size: 23px; line-height: 1.3; margin: 0 0 16px; color: #0f172a; }
-    p { margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #475569; }
-    .message { white-space: pre-line; }
-    .panel { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px 20px; margin: 22px 0; }
-    .panel p:last-child { margin-bottom: 0; }
-    .btn-wrap { text-align: center; margin: 28px 0 8px; }
-    .btn { display: inline-block; background: #4f46e5; color: #ffffff !important; text-decoration: none; font-size: 14px; font-weight: 700; padding: 13px 28px; border-radius: 10px; }
-    .footer { padding: 22px 32px 28px; border-top: 1px solid #e2e8f0; background: #f8fafc; }
-    .footer p { font-size: 12px; line-height: 1.6; color: #64748b; margin: 0 0 8px; }
-    .footer a { color: #4f46e5; text-decoration: none; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; border-collapse: collapse; }
+    img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; display: block; }
+    body { margin: 0; padding: 0; width: 100% !important; background: #eef3fb; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f1f4b; }
+
+    .wrapper { width: 100%; background: #eef3fb; }
+    .container { width: 100%; max-width: 640px; margin: 0 auto; }
+
+    /* Header */
+    .header { background-color: #0b2a6b; background-image: linear-gradient(90deg, #0a2463 0%, #0b2a6b 45%, rgba(11,42,107,0.55) 100%); border-radius: 16px 16px 0 0; padding: 30px 28px 46px; }
+    .crest { width: 96px; height: auto; }
+    .divider-v { border-left: 2px solid #e3b04b; height: 96px; }
+    .brand { font-family: Georgia, 'Times New Roman', serif; color: #ffffff; font-size: 40px; line-height: 1; font-weight: 700; margin: 0; letter-spacing: 0.02em; }
+    .brand-sub { font-family: Georgia, 'Times New Roman', serif; color: #ffffff; font-size: 19px; letter-spacing: 0.22em; margin: 4px 0 0; }
+    .motto { color: #e3b04b; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; margin: 10px 0 0; }
+
+    /* Card */
+    .card { background: #ffffff; border: 1px solid #dbe4f3; border-radius: 16px; margin-top: -24px; padding: 26px 28px 22px; }
+
+    .notice { background: #e7eefc; border-radius: 12px; padding: 16px 18px; }
+    .icon-circle { width: 44px; height: 44px; border-radius: 50%; background: #0b2a6b; color: #ffffff; text-align: center; line-height: 44px; font-size: 20px; }
+    .icon-ring { padding: 6px; border-radius: 50%; background: #d3dff7; }
+    .notice-text { color: #1a3a9c; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+
+    h1 { font-size: 26px; line-height: 1.3; margin: 26px 0 12px; color: #0f1f4b; font-weight: 800; }
+    .accent-bar { width: 72px; height: 4px; background: #e3b04b; border-radius: 2px; font-size: 0; line-height: 0; }
+    p { margin: 0 0 16px; font-size: 15px; line-height: 1.65; color: #1e2b4f; }
+    .greeting { margin-top: 22px; font-size: 16px; }
+
+    .panel { background: #eef3fb; border-radius: 12px; padding: 6px 22px; margin: 6px 0 22px; }
+    .panel-row { padding: 16px 0; }
+    .panel-row + .panel-row, .row-sep { border-top: 1px solid #d3dff7; }
+    .message { margin: 0; color: #33416a; white-space: pre-line; }
+    .link-text { margin: 0; color: #1a3a9c; word-break: break-all; font-size: 14px; }
+    .panel-label { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: #0f1f4b; }
+
+    .btn-wrap { text-align: center; margin: 8px 0 22px; }
+    .btn { display: inline-block; background: #0b2a6b; color: #ffffff !important; text-decoration: none; font-size: 15px; font-weight: 700; padding: 14px 40px; border-radius: 8px; border-bottom: 3px solid #071c4a; }
+
+    .note { border-top: 1px solid #dbe4f3; padding-top: 18px; }
+    .info-dot { width: 32px; height: 32px; border-radius: 50%; background: #0b2a6b; color: #ffffff; text-align: center; line-height: 32px; font-family: Georgia, serif; font-weight: 700; font-size: 17px; }
+    .note-text { margin: 0; font-size: 14px; color: #33416a; }
+
+    /* Below card */
+    .tagline { font-family: Georgia, serif; font-style: italic; color: #0f1f4b; font-size: 18px; letter-spacing: 0.04em; white-space: nowrap; padding: 0 16px; }
+    .rule { border-top: 1px solid #0b2a6b; font-size: 0; line-height: 0; }
+    .contact { font-size: 13px; color: #0b2a6b; }
+    .contact a { color: #0b2a6b; text-decoration: underline; }
+    .contact-sep { color: #0b2a6b; padding: 0 12px; }
+
+    .footer { background-color: #0a2463; background-image: linear-gradient(160deg, #e3b04b 0%, #e3b04b 6%, #123a8f 6%, #0a2463 30%, #0a2463 70%, #123a8f 94%, #e3b04b 94%); border-radius: 0 0 16px 16px; padding: 26px 20px 22px; text-align: center; }
+    .social a { display: inline-block; width: 34px; height: 34px; border-radius: 50%; background: #ffffff; color: #0a2463 !important; text-decoration: none; font-weight: 800; font-size: 14px; line-height: 34px; margin: 0 6px; }
+    .copyright { color: #ffffff; font-size: 13px; margin: 16px 0 0; }
+    .prefs { color: #c9d6f2; font-size: 12px; margin: 8px 0 0; }
+    .prefs a { color: #e3b04b; text-decoration: none; }
+
     @media only screen and (max-width: 620px) {
-      .header, .body, .footer { padding-left: 20px !important; padding-right: 20px !important; }
-      h1 { font-size: 20px !important; }
+      .header { padding: 22px 18px 40px !important; }
+      .card { padding: 22px 18px !important; }
+      .brand { font-size: 30px !important; }
+      .brand-sub { font-size: 15px !important; }
+      .crest { width: 70px !important; }
+      .divider-v { height: 72px !important; }
+      h1 { font-size: 21px !important; }
+      .contact-sep { display: none !important; }
+      .contact-item { display: block !important; padding: 4px 0 !important; }
+      .tagline { font-size: 15px !important; white-space: normal !important; }
     }
   </style>
 </head>
 <body>
-  <div class="wrapper">
-    <div class="container">
-      <div class="header">
-        <p class="brand">{{ institution_name|default:'SANZA Univercity' }}</p>
-        <p class="brand-sub">Academic Management System</p>
-      </div>
-      <div class="body">
-        <span class="eyebrow">{% block eyebrow %}{{ notification_type|default:'Notification' }}{% endblock %}</span>
-        <h1>{% block heading %}{{ title }}{% endblock %}</h1>
-        <p>Hello {{ recipient_name|default:'there' }},</p>
-        {% block content %}
-        <p class="message">{{ message|linebreaksbr }}</p>
-        {% endblock %}
-        {% block panel %}{% endblock %}
-        {% if cta_url %}
-        <div class="btn-wrap">
-          <a class="btn" href="{{ cta_url }}">{{ cta_label|default:'Open Portal' }}</a>
-        </div>
-        {% endif %}
-      </div>
-      <div class="footer">
-        <p>This is an automated message from {{ institution_name|default:'SANZA Univercity' }}. Please do not reply directly to this email.</p>
-        <p>Need help? Contact <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
-        {% if preferences_url %}
-        <p><a href="{{ preferences_url }}">Manage email preferences</a></p>
-        {% endif %}
-        <p>&copy; {{ current_year }} {{ institution_name|default:'SANZA Univercity' }}. All rights reserved.</p>
-      </div>
-    </div>
-  </div>
+<table role="presentation" class="wrapper" width="100%" cellpadding="0" cellspacing="0" border="0">
+  <tr>
+    <td align="center" style="padding: 24px 10px;">
+      <table role="presentation" class="container" width="640" cellpadding="0" cellspacing="0" border="0">
+
+        <!-- Header -->
+        <tr>
+          <td class="header"{% if header_image_url %} style="background-image: linear-gradient(90deg, #0a2463 0%, #0b2a6b 45%, rgba(11,42,107,0.35) 100%), url('{{ header_image_url }}'); background-size: cover; background-position: right center;"{% endif %}>
+            <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                {% if logo_url %}
+                <td valign="middle" style="padding-right: 18px;">
+                  <img class="crest" src="{{ logo_url }}" width="96" alt="{{ institution_name|default:'Sanza University' }} crest"/>
+                </td>
+                <td valign="middle" style="padding-right: 18px;"><div class="divider-v"></div></td>
+                {% endif %}
+                <td valign="middle">
+                  <p class="brand">SANZA</p>
+                  <p class="brand-sub">UNIVERSITY</p>
+                  <p class="motto">LEARN &bull; INNOVATE &bull; EXCEL</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Main card -->
+        <tr>
+          <td style="padding: 0 0 0 0; background: #eef3fb;">
+            <div class="card">
+
+              <!-- Notification type -->
+              <table role="presentation" class="notice" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="56" valign="middle">
+                    <div class="icon-ring"><div class="icon-circle">&#128276;</div></div>
+                  </td>
+                  <td valign="middle" style="padding-left: 14px;">
+                    <span class="notice-text">{% block eyebrow %}{{ notification_type|default:'Notification' }}{% endblock %}</span>
+                  </td>
+                </tr>
+              </table>
+
+              <h1>{% block heading %}{{ title }}{% endblock %}</h1>
+              <div class="accent-bar">&nbsp;</div>
+
+              <p class="greeting">Hello {{ recipient_name|default:'there' }},</p>
+
+              <!-- Content panel -->
+              <div class="panel">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td class="panel-row" width="60" valign="top">
+                      <div class="icon-circle">&#128196;</div>
+                    </td>
+                    <td class="panel-row" valign="middle" style="padding-left: 14px;">
+                      {% block content %}
+                      <p class="message">{{ message|linebreaksbr }}</p>
+                      {% endblock %}
+                    </td>
+                  </tr>
+                  {% if cta_url %}
+                  <tr>
+                    <td class="panel-row row-sep" width="60" valign="top">
+                      <div class="icon-circle">&#128279;</div>
+                    </td>
+                    <td class="panel-row row-sep" valign="middle" style="padding-left: 14px;">
+                      <p class="panel-label">Link</p>
+                      <p class="link-text"><a href="{{ cta_url }}" style="color: #1a3a9c;">{{ cta_url }}</a></p>
+                    </td>
+                  </tr>
+                  {% endif %}
+                </table>
+                {% block panel %}{% endblock %}
+              </div>
+
+              {% if cta_url %}
+              <div class="btn-wrap">
+                <a class="btn" href="{{ cta_url }}">&#8599;&nbsp; {{ cta_label|default:'Open Portal' }}</a>
+              </div>
+              {% endif %}
+
+              <!-- Automated note -->
+              <table role="presentation" class="note" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td width="44" valign="top" style="padding-top: 18px;"><div class="info-dot">i</div></td>
+                  <td valign="middle" style="padding: 18px 0 0 12px;">
+                    <p class="note-text">This is an automated message from {{ institution_name|default:'Sanza University' }}. Please do not reply directly to this email.</p>
+                  </td>
+                </tr>
+              </table>
+            </div>
+          </td>
+        </tr>
+
+        <!-- Tagline -->
+        <tr>
+          <td style="padding: 26px 16px 14px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+              <tr>
+                <td width="25%"><div class="rule">&nbsp;</div></td>
+                <td class="tagline" align="center">Together Towards a Brighter Future</td>
+                <td width="25%"><div class="rule">&nbsp;</div></td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Contact row -->
+        <tr>
+          <td class="contact" align="center" style="padding: 0 10px 22px;">
+            <span class="contact-item">&#127760; <a href="{{ website_url|default:'https://www.sanzauniversity.edu' }}">{{ website_label|default:'www.sanzauniversity.edu' }}</a></span>
+            <span class="contact-sep">|</span>
+            <span class="contact-item">&#9993; <a href="mailto:{{ support_email|default:'support@sanzauniversity.edu' }}">{{ support_email|default:'support@sanzauniversity.edu' }}</a></span>
+            <span class="contact-sep">|</span>
+            <span class="contact-item">&#128205; {% if campus_url %}<a href="{{ campus_url }}">{{ campus_label|default:'Sanza University Campus' }}</a>{% else %}{{ campus_label|default:'Sanza University Campus' }}{% endif %}</span>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td class="footer">
+            <div class="social">
+              {% if facebook_url %}<a href="{{ facebook_url }}" title="Facebook">f</a>{% endif %}
+              {% if linkedin_url %}<a href="{{ linkedin_url }}" title="LinkedIn">in</a>{% endif %}
+              {% if youtube_url %}<a href="{{ youtube_url }}" title="YouTube">&#9654;</a>{% endif %}
+              {% if x_url %}<a href="{{ x_url }}" title="X">X</a>{% endif %}
+            </div>
+            <p class="copyright">&copy; {{ current_year }} {{ institution_name|default:'Sanza University' }}. All rights reserved.</p>
+            {% if preferences_url %}
+            <p class="prefs"><a href="{{ preferences_url }}">Manage email preferences</a></p>
+            {% endif %}
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>
 </body>
 </html>

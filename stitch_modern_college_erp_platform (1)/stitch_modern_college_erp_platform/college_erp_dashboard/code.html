@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "on-background": "#131b2e",
+        "on-tertiary-fixed": "#001e2f",
+        "surface-container": "#eaedff",
+        "on-error": "#ffffff",
+        "surface-tint": "#732ee4",
+        "tertiary-fixed": "#c9e6ff",
+        "outline-variant": "#ccc3d8",
+        "surface-dim": "#d2d9f4",
+        "on-secondary-fixed-variant": "#2f2ebe",
+        "inverse-on-surface": "#eef0ff",
+        "on-primary": "#ffffff",
+        "surface-bright": "#faf8ff",
+        "surface-container-high": "#e2e7ff",
+        "surface-container-highest": "#dae2fd",
+        "on-tertiary-container": "#cfe9ff",
+        "on-tertiary": "#ffffff",
+        "on-secondary-fixed": "#07006c",
+        "secondary": "#4648d4",
+        "tertiary-fixed-dim": "#89ceff",
+        "primary-fixed": "#eaddff",
+        "primary-fixed-dim": "#d2bbff",
+        "tertiary": "#005479",
+        "on-secondary-container": "#fffbff",
+        "secondary-container": "#6063ee",
+        "on-error-container": "#93000a",
+        "on-primary-fixed": "#25005a",
+        "error-container": "#ffdad6",
+        "inverse-surface": "#283044",
+        "outline": "#7b7487",
+        "on-tertiary-fixed-variant": "#004c6e",
+        "tertiary-container": "#006d9c",
+        "background": "#faf8ff",
+        "error": "#ba1a1a",
+        "primary": "#630ed4",
+        "on-surface-variant": "#4a4455",
+        "on-secondary": "#ffffff",
+        "surface": "#faf8ff",
+        "surface-variant": "#dae2fd",
+        "surface-container-lowest": "#ffffff",
+        "secondary-fixed-dim": "#c0c1ff",
+        "on-surface": "#131b2e",
+        "on-primary-container": "#ede0ff",
+        "surface-container-low": "#f2f3ff",
+        "on-primary-fixed-variant": "#5a00c6",
+        "inverse-primary": "#d2bbff",
+        "secondary-fixed": "#e1e0ff",
+        "primary-container": "#7c3aed"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "gutter": "1.5rem",
+        "space-sm": "0.75rem",
+        "space-lg": "1.5rem",
+        "space-md": "1rem",
+        "gutter-mobile": "1rem",
+        "space-xl": "2rem",
+        "space-xs": "0.5rem",
+        "margin-mobile": "1rem",
+        "margin": "2rem"
+      },
+      "fontFamily": {
+        "display": [
+          "Plus Jakarta Sans"
+        ],
+        "headline-lg-mobile": [
+          "Plus Jakarta Sans"
+        ],
+        "headline-md": [
+          "Plus Jakarta Sans"
+        ],
+        "title-lg": [
+          "Inter"
+        ],
+        "headline-sm": [
+          "Plus Jakarta Sans"
+        ],
+        "body-md": [
+          "Inter"
+        ],
+        "body-lg": [
+          "Inter"
+        ],
+        "label-md": [
+          "Inter"
+        ],
+        "label-sm": [
+          "Inter"
+        ],
+        "body-sm": [
+          "Inter"
+        ],
+        "title-md": [
+          "Inter"
+        ],
+        "headline-lg": [
+          "Plus Jakarta Sans"
+        ],
+        "label-lg": [
+          "Inter"
+        ]
+      },
+      "fontSize": {
+        "display": [
+          "3rem",
+          {
+            "lineHeight": "3.5rem",
+            "letterSpacing": "-0.025em",
+            "fontWeight": "700"
+          }
+        ],
+        "headline-lg-mobile": [
+          "1.625rem",
+          {
+            "lineHeight": "2.125rem",
+            "letterSpacing": "-0.015em",
+            "fontWeight": "700"
+          }
+        ],
+        "headline-md": [
+          "1.5rem",
+          {
+            "lineHeight": "2rem",
+            "letterSpacing": "-0.015em",
+            "fontWeight": "600"
+          }
+        ],
+        "title-lg": [
+          "1.125rem",
+          {
+            "lineHeight": "1.5rem",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "600"
+          }
+        ],
+        "headline-sm": [
+          "1.25rem",
+          {
+            "lineHeight": "1.75rem",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "600"
+          }
+        ],
+        "body-md": [
+          "0.875rem",
+          {
+            "lineHeight": "1.375rem",
+            "fontWeight": "400"
+          }
+        ],
+        "body-lg": [
+          "1rem",
+          {
+            "lineHeight": "1.625rem",
+            "fontWeight": "400"
+          }
+        ],
+        "label-md": [
+          "0.75rem",
+          {
+            "lineHeight": "1rem",
+            "letterSpacing": "0.02em",
+            "fontWeight": "500"
+          }
+        ],
+        "label-sm": [
+          "0.6875rem",
+          {
+            "lineHeight": "0.875rem",
+            "letterSpacing": "0.04em",
+            "fontWeight": "600"
+          }
+        ],
+        "body-sm": [
+          "0.75rem",
+          {
+            "lineHeight": "1.125rem",
+            "fontWeight": "400"
+          }
+        ],
+        "title-md": [
+          "1rem",
+          {
+            "lineHeight": "1.5rem",
+            "fontWeight": "600"
+          }
+        ],
+        "headline-lg": [
+          "2rem",
+          {
+            "lineHeight": "2.5rem",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ],
+        "label-lg": [
+          "0.875rem",
+          {
+            "lineHeight": "1.25rem",
+            "letterSpacing": "0.01em",
+            "fontWeight": "600"
+          }
+        ]
+      }
+    }
+  }
+}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-inverse-surface border-r border-outline/20 z-50 flex flex-col justify-between overflow-y-auto"><div class="flex flex-col"><div class="flex items-center gap-space-sm px-space-md py-space-md border-b border-outline/20"><img alt="Nexus College ERP Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/AEtjO1U3GePcLGugtFRa6C-zgSc4nz28koPVtjKUIY5Phq8DEgv91oxG1BsiaF9Kl8QrRPu1QT1Qvjzffo81S0W7K1Xz8QSBHMqNYrttihSUMdBXY2jaunmviRdnQQ2rEt-5iWQpRF3ias1aGOf8GJhLnS1ulXZfsiEfr-ZVBX9e_yStvXBLu9UKxumzZSkQoEjSFJzUTSJlvGM3BjrJythYTviluRZLjW8h6V0LI4I-aWTzhKGVD5avt2jJrPl_"/><div class="flex flex-col"><span class="font-title-md text-title-md text-inverse-on-surface leading-tight">Nexus University</span><span class="font-label-sm text-label-sm text-outline-variant uppercase tracking-wider">Enterprise ERP</span></div></div><nav class="px-space-sm py-space-sm flex flex-col gap-space-xs" data-active-classes="bg-gradient-to-r from-primary to-secondary text-on-primary font-title-md shadow-md shadow-primary/30 rounded-xl"><div class="px-space-sm pt-space-xs pb-1"><span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Main</span></div><a aria-current="page" class="flex items-center gap-space-sm px-space-sm py-2 transition-all bg-gradient-to-r from-primary to-secondary text-on-primary font-title-md shadow-md shadow-primary/30 rounded-xl" data-path="dashboard" href="#"><span class="material-symbols-outlined text-lg">dashboard</span><span class="font-label-lg text-label-lg">Dashboard</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="students" href="#"><span class="material-symbols-outlined text-lg">school</span><span class="font-label-lg text-label-lg">Students</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="faculty" href="#"><span class="material-symbols-outlined text-lg">badge</span><span class="font-label-lg text-label-lg">Faculty</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="courses" href="#"><span class="material-symbols-outlined text-lg">menu_book</span><span class="font-label-lg text-label-lg">Courses</span></a><div class="px-space-sm pt-space-sm pb-1"><span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Academics</span></div><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="grades-gpa" href="#"><span class="material-symbols-outlined text-lg">grade</span><span class="font-label-lg text-label-lg">Grades &amp; GPA</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="schedule-timetable" href="#"><span class="material-symbols-outlined text-lg">calendar_month</span><span class="font-label-lg text-label-lg">Schedule / Timetable</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="attendance" href="#"><span class="material-symbols-outlined text-lg">fact_check</span><span class="font-label-lg text-label-lg">Attendance</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="exams" href="#"><span class="material-symbols-outlined text-lg">assignment_turned_in</span><span class="font-label-lg text-label-lg">Exams</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="assignments" href="#"><span class="material-symbols-outlined text-lg">edit_document</span><span class="font-label-lg text-label-lg">Assignments</span></a><div class="px-space-sm pt-space-sm pb-1"><span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Administration</span></div><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="departments" href="#"><span class="material-symbols-outlined text-lg">corporate_fare</span><span class="font-label-lg text-label-lg">Departments</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="fees-finance" href="#"><span class="material-symbols-outlined text-lg">account_balance_wallet</span><span class="font-label-lg text-label-lg">Fees &amp; Finance</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="library" href="#"><span class="material-symbols-outlined text-lg">local_library</span><span class="font-label-lg text-label-lg">Library</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="reports-analytics" href="#"><span class="material-symbols-outlined text-lg">analytics</span><span class="font-label-lg text-label-lg">Reports &amp; Analytics</span></a><div class="px-space-sm pt-space-sm pb-1"><span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">System</span></div><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="notifications" href="#"><span class="material-symbols-outlined text-lg">notifications</span><span class="font-label-lg text-label-lg">Notifications</span></a><a class="flex items-center gap-space-sm px-space-sm py-2 rounded-xl text-inverse-on-surface/75 hover:bg-surface-container-highest/10 hover:text-inverse-on-surface transition-all" data-path="settings" href="#"><span class="material-symbols-outlined text-lg">settings</span><span class="font-label-lg text-label-lg">Settings</span></a></nav></div><div class="px-space-md py-space-sm border-t border-outline/20 bg-inverse-surface"><div class="flex items-center justify-between py-1 mb-2"><div class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span><span class="font-label-sm text-label-sm text-inverse-on-surface/90">Spring 2025</span></div><span class="font-label-sm text-label-sm text-secondary-fixed-dim font-semibold uppercase tracking-wider">Active</span></div><button class="w-full flex items-center justify-between px-space-sm py-1.5 rounded-full bg-surface-container-highest/10 hover:bg-surface-container-highest/20 text-inverse-on-surface transition-colors" type="button"><span class="font-label-sm text-label-sm font-medium">Switch Role</span><span class="material-symbols-outlined text-sm text-outline-variant">unfold_more</span></button></div></aside><div class="pl-64"><header class="sticky top-0 h-16 bg-surface-container-lowest border-b border-outline-variant/30 shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-md flex-1 max-w-xl"><div class="flex items-center gap-1 text-on-surface-variant font-label-md text-label-md"><span class="material-symbols-outlined text-sm">home</span><span>/</span><span class="text-on-surface font-semibold">Console</span></div><div class="relative flex-1"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span><input class="w-full h-10 pl-9 pr-12 rounded-lg bg-surface-container-low border border-outline-variant/50 text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none focus:border-primary" placeholder="Search students, faculty, or IDs..." type="text"/><div class="absolute right-2.5 top-1/2 -translate-y-1/2 px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm border border-outline-variant/40">⌘K</div></div></div><div class="flex items-center gap-space-sm"><div class="hidden md:flex items-center px-space-sm py-1 rounded-full bg-surface-container-low text-on-surface font-label-sm text-label-sm font-medium border border-outline-variant/30"><span class="material-symbols-outlined text-sm text-primary mr-1">event_note</span><span>Term Week 8</span></div><div class="hidden lg:flex items-center gap-1 px-space-sm py-1 rounded-lg bg-surface-container-low border border-outline-variant/30 text-on-surface font-label-sm text-label-sm cursor-pointer"><span>AY 2024–25</span><span class="material-symbols-outlined text-sm text-outline">arrow_drop_down</span></div><div class="flex items-center gap-1"><button aria-label="Notifications" class="relative p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-xl">notifications</span><span class="absolute top-1.5 right-1.5 w-4 h-4 bg-error text-on-error font-label-sm text-label-sm rounded-full flex items-center justify-center text-[10px]">3</span></button><button aria-label="Messages" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-xl">chat_bubble_outline</span></button><button aria-label="Help &amp; Resources" class="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button"><span class="material-symbols-outlined text-xl">help_outline</span></button></div><div class="h-8 w-px bg-outline-variant/40 mx-1"></div><div class="flex items-center gap-space-sm pl-1"><div class="relative"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDbZ7_RHQBZQ59NvgayOMKXBXLIsqss_KOdQf8DDZKSGcNknlgo-tZ5yH_tw1TSi-hZWIyOd0F2Qvv_vNalweSuUHoYHKZ3FC_jPF7Duh5eTe3Za2mSw_34pOIKbdoYonRIkBB49kPbCizQTTPiIR8i6Obvp1X1iCxfVYW-Pglvo0b8Godukm9oAmW0t0-CnJo-w51sqhEmc1t4AJTmlY-tp5uBngSeOykDMPBjoRU3hikvpA3ihyVC-w"/><span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-surface-container-lowest"></span></div><div class="hidden xl:flex flex-col text-left"><span class="font-title-md text-title-md leading-none text-on-surface">Dr. Aris Thorne</span><span class="font-label-sm text-label-sm text-on-surface-variant leading-tight mt-0.5">Admin / Dean</span></div></div></div></header><main class="w-full px-space-lg py-space-lg bg-surface-bright min-h-[calc(100vh-4rem)]"><div class="flex flex-col w-full gap-space-lg">
+<!-- Executive Header & Operational Meta -->
+<section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase">
+<span class="w-2 h-2 rounded-full bg-secondary"></span>
+        Institutional Intelligence Core
+      </div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">
+        Good morning, Dr. Thorne
+      </h1>
+<p class="font-body-md text-body-md text-on-surface-variant">
+        Here's what's happening across Nexus University campus today • <span class="font-semibold text-on-surface">Spring Term 2025 (Week 8)</span>
+</p>
+</div>
+<div class="flex items-center gap-space-sm flex-wrap">
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-surface-container-lowest text-on-surface font-label-lg text-label-lg shadow-sm hover:bg-surface-container-low transition-all" type="button">
+<span class="material-symbols-outlined text-lg text-outline">download</span>
+<span>Download Campus Report</span>
+</button>
+<div class="relative inline-block text-left" id="quickActionsWrapper">
+<button class="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md hover:opacity-95 transition-all" id="quickActionsBtn" type="button">
+<span class="material-symbols-outlined text-lg">bolt</span>
+<span>+ Quick Actions</span>
+<span class="material-symbols-outlined text-base">expand_more</span>
+</button>
+<!-- Dropdown Menu -->
+<div class="hidden absolute right-0 mt-2 w-56 rounded-xl bg-surface-container-lowest shadow-xl z-50 p-1" id="quickActionsDropdown">
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded-lg hover:bg-surface-container font-body-sm text-body-sm transition-colors" href="#">
+<span class="material-symbols-outlined text-base text-primary">person_add</span>
+<span>Enroll New Student</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded-lg hover:bg-surface-container font-body-sm text-body-sm transition-colors" href="#">
+<span class="material-symbols-outlined text-base text-primary">campaign</span>
+<span>Post Announcement</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2.5 text-on-surface rounded-lg hover:bg-surface-container font-body-sm text-body-sm transition-colors" href="#">
+<span class="material-symbols-outlined text-base text-primary">event_upcoming</span>
+<span>Schedule Exam Session</span>
+</a>
+</div>
+</div>
+</div>
+</section>
+<!-- 6 High-Impact Executive KPI Cards -->
+<section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-space-sm">
+<!-- Card 1: Students -->
+<div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Total Students</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-base">school</span>
+</span>
+</div>
+<div class="my-2">
+<div class="font-display text-headline-lg text-on-surface leading-none">14,820</div>
+<div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-xs">trending_up</span>
+<span>+4.2% vs last sem</span>
+</div>
+</div>
+<div class="pt-2">
+<div class="flex justify-between text-[11px] font-label-sm text-on-surface-variant mb-1">
+<span>Campus Cap</span>
+<span class="font-medium text-on-surface">98.8% (15,000 max)</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container">
+<div class="h-1.5 rounded-full bg-primary" style="width: 98.8%;"></div>
+</div>
+</div>
+</div>
+<!-- Card 2: Faculty -->
+<div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Faculty Roster</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-base">badge</span>
+</span>
+</div>
+<div class="my-2">
+<div class="font-display text-headline-lg text-on-surface leading-none">842</div>
+<div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-tertiary">
+<span class="material-symbols-outlined text-xs">group_add</span>
+<span>+12 new recruits</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Active Today</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-[11px] font-medium">98.4% present</span>
+</div>
+</div>
+<!-- Card 3: Active Courses -->
+<div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Active Courses</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-base">menu_book</span>
+</span>
+</div>
+<div class="my-2">
+<div class="font-display text-headline-lg text-on-surface leading-none">418</div>
+<div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-xs">account_balance</span>
+<span>16 Departments</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Lab Sessions</span>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-[11px] font-medium">38 in session</span>
+</div>
+</div>
+<!-- Card 4: Attendance Rate -->
+<div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Campus Attendance</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-base">fact_check</span>
+</span>
+</div>
+<div class="my-2">
+<div class="font-display text-headline-lg text-on-surface leading-none">94.6%</div>
+<div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-secondary">
+<span class="material-symbols-outlined text-xs">north_east</span>
+<span>+1.8% vs last wk</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Threshold</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-[11px] font-medium">Optimal &gt;90%</span>
+</div>
+</div>
+<!-- Card 5: Financial Metrics -->
+<div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Outstanding Fees</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-base">payments</span>
+</span>
+</div>
+<div class="my-2">
+<div class="font-display text-headline-lg text-on-surface leading-none">$2.4M</div>
+<div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-on-surface-variant">
+<span>of $14.8M Target</span>
+</div>
+</div>
+<div class="pt-2">
+<div class="flex justify-between text-[11px] font-label-sm text-on-surface-variant mb-1">
+<span>Clearance</span>
+<span class="font-semibold text-secondary">83.8% In</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container flex overflow-hidden">
+<div class="bg-primary h-full" style="width: 84%"></div>
+<div class="bg-surface-dim h-full" style="width: 16%"></div>
+</div>
+</div>
+</div>
+<!-- Card 6: Upcoming Exams -->
+<div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Exams Scheduled</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-error">
+<span class="material-symbols-outlined text-base">assignment_turned_in</span>
+</span>
+</div>
+<div class="my-2">
+<div class="font-display text-headline-lg text-on-surface leading-none">24</div>
+<div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-xs text-error">notification_important</span>
+<span class="text-error font-medium">4 Midterms Today</span>
+</div>
+</div>
+<div class="flex items-center justify-between pt-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Invigilators</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-[11px] font-medium">32 assigned</span>
+</div>
+</div>
+</section>
+<!-- Visual Analytics & Intelligence Section -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-space-md">
+<!-- Wider Left Column (8 cols) -->
+<div class="xl:col-span-8 flex flex-col gap-space-md">
+<!-- Primary Multi-Curve Metric Chart -->
+<div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-semibold">Longitudinal Demographics</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Enrollment &amp; Daily Attendance Trends</h2>
+</div>
+<!-- Toggle Tabs -->
+<div class="flex p-1 bg-surface-container-low rounded-xl">
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest font-label-sm text-label-sm font-semibold text-on-surface shadow-xs" type="button">Enrollment Growth</button>
+<button class="px-3 py-1.5 rounded-lg font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface" type="button">Daily Attendance</button>
+</div>
+</div>
+<!-- Legends -->
+<div class="flex flex-wrap items-center gap-4 py-2 text-on-surface-variant font-label-sm text-label-sm">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-primary"></span>
+<span>Undergraduate (9,410)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-secondary"></span>
+<span>Postgraduate (3,840)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-tertiary"></span>
+<span>International Scholars (1,570)</span>
+</div>
+</div>
+<!-- Rich SVG Multi-Layer Area Chart -->
+<div class="relative w-full h-64 mt-3">
+<svg class="w-full h-full" fill="none" preserveaspectratio="none" viewbox="0 0 760 240">
+<defs>
+<lineargradient id="primaryAreaGrad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#630ed4" stop-opacity="0.32"></stop>
+<stop offset="100%" stop-color="#630ed4" stop-opacity="0.0"></stop>
+</lineargradient>
+<lineargradient id="secondaryAreaGrad" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#4648d4" stop-opacity="0.22"></stop>
+<stop offset="100%" stop-color="#4648d4" stop-opacity="0.0"></stop>
+</lineargradient>
+</defs>
+<!-- Grid Lines -->
+<line stroke="#eaedff" stroke-dasharray="4 4" x1="0" x2="760" y1="40" y2="40"></line>
+<line stroke="#eaedff" stroke-dasharray="4 4" x1="0" x2="760" y1="90" y2="90"></line>
+<line stroke="#eaedff" stroke-dasharray="4 4" x1="0" x2="760" y1="140" y2="140"></line>
+<line stroke="#eaedff" stroke-dasharray="4 4" x1="0" x2="760" y1="190" y2="190"></line>
+<!-- Undergrad Area Fill -->
+<path d="M 0 170 C 80 160, 140 140, 220 130 C 300 120, 380 90, 460 70 C 540 50, 640 45, 760 30 L 760 210 L 0 210 Z" fill="url(#primaryAreaGrad)"></path>
+<!-- Undergrad Stroke Line -->
+<path d="M 0 170 C 80 160, 140 140, 220 130 C 300 120, 380 90, 460 70 C 540 50, 640 45, 760 30" stroke="#630ed4" stroke-linecap="round" stroke-width="3"></path>
+<!-- Postgrad Area Fill -->
+<path d="M 0 195 C 100 185, 170 175, 260 165 C 340 155, 420 145, 520 135 C 600 125, 680 115, 760 100 L 760 210 L 0 210 Z" fill="url(#secondaryAreaGrad)"></path>
+<!-- Postgrad Stroke Line -->
+<path d="M 0 195 C 100 185, 170 175, 260 165 C 340 155, 420 145, 520 135 C 600 125, 680 115, 760 100" stroke="#4648d4" stroke-dasharray="2 2" stroke-width="2.5"></path>
+<!-- International Stroke Line -->
+<path d="M 0 205 C 110 202, 230 198, 340 190 C 450 182, 570 174, 660 165 C 710 160, 740 155, 760 150" stroke="#005479" stroke-width="2"></path>
+<!-- Data Point Marker with Pulser -->
+<circle cx="460" cy="70" fill="#630ed4" r="5"></circle>
+<circle cx="460" cy="70" opacity="0.4" r="10" stroke="#630ed4" stroke-width="1.5"></circle>
+<!-- Tooltip simulation in SVG -->
+<g transform="translate(415, 15)">
+<rect fill="#131b2e" height="42" rx="8" width="90"></rect>
+<text fill="#faf8ff" font-family="Inter" font-size="10" font-weight="600" text-anchor="middle" x="45" y="18">APR TERM</text>
+<text fill="#d2bbff" font-family="Inter" font-size="11" font-weight="700" text-anchor="middle" x="45" y="32">13,420 Active</text>
+</g>
+</svg>
+</div>
+<!-- Horizontal X-Axis Labels -->
+<div class="grid grid-cols-6 text-center text-on-surface-variant font-label-sm text-label-sm pt-2">
+<span>Jan 2025</span>
+<span>Feb 2025</span>
+<span>Mar 2025</span>
+<span>Apr 2025</span>
+<span>May 2025</span>
+<span>Jun (Proj)</span>
+</div>
+</div>
+<!-- Academic Performance by Department Bar Comparison -->
+<div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col">
+<div class="flex items-center justify-between pb-4">
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-semibold">Curricular Efficacy</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">GPA Distribution Against Academic Benchmark (3.40)</h2>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm">
+<span class="w-3 h-0.5 bg-outline"></span>
+<span>Target Benchmark 3.40</span>
+</div>
+</div>
+<div class="flex flex-col gap-3.5 pt-2">
+<!-- Medicine -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-center text-on-surface font-body-sm text-body-sm">
+<span class="font-semibold flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary">local_hospital</span>
+                Faculty of Medicine &amp; Health Sciences
+              </span>
+<span class="font-bold text-primary font-title-md text-title-md">3.75 GPA</span>
+</div>
+<div class="relative w-full h-3 rounded-full bg-surface-container">
+<div class="h-3 rounded-full bg-gradient-to-r from-secondary to-primary" style="width: 93.75%;"></div>
+<div class="absolute top-0 bottom-0 left-[85%] w-0.5 bg-on-surface-variant/40" title="Benchmark 3.40"></div>
+</div>
+</div>
+<!-- Computer Science -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-center text-on-surface font-body-sm text-body-sm">
+<span class="font-semibold flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary">terminal</span>
+                School of Computing &amp; Cybernetics
+              </span>
+<span class="font-bold text-primary font-title-md text-title-md">3.68 GPA</span>
+</div>
+<div class="relative w-full h-3 rounded-full bg-surface-container">
+<div class="h-3 rounded-full bg-gradient-to-r from-secondary to-primary" style="width: 92%;"></div>
+<div class="absolute top-0 bottom-0 left-[85%] w-0.5 bg-on-surface-variant/40"></div>
+</div>
+</div>
+<!-- Engineering -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-center text-on-surface font-body-sm text-body-sm">
+<span class="font-semibold flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary">precision_manufacturing</span>
+                Faculty of Engineering &amp; Robotics
+              </span>
+<span class="font-bold text-primary font-title-md text-title-md">3.54 GPA</span>
+</div>
+<div class="relative w-full h-3 rounded-full bg-surface-container">
+<div class="h-3 rounded-full bg-gradient-to-r from-secondary to-primary" style="width: 88.5%;"></div>
+<div class="absolute top-0 bottom-0 left-[85%] w-0.5 bg-on-surface-variant/40"></div>
+</div>
+</div>
+<!-- Business -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-center text-on-surface font-body-sm text-body-sm">
+<span class="font-semibold flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-primary">analytics</span>
+                College of Business &amp; Global Economics
+              </span>
+<span class="font-bold text-primary font-title-md text-title-md">3.42 GPA</span>
+</div>
+<div class="relative w-full h-3 rounded-full bg-surface-container">
+<div class="h-3 rounded-full bg-gradient-to-r from-secondary to-primary" style="width: 85.5%;"></div>
+<div class="absolute top-0 bottom-0 left-[85%] w-0.5 bg-on-surface-variant/40"></div>
+</div>
+</div>
+<!-- Humanities -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between items-center text-on-surface font-body-sm text-body-sm">
+<span class="font-semibold flex items-center gap-2">
+<span class="material-symbols-outlined text-sm text-outline">theater_comedy</span>
+                Department of Humanities &amp; Social Design
+              </span>
+<div class="flex items-center gap-2">
+<span class="px-1.5 py-0.2 rounded bg-surface-container-high text-on-surface font-label-sm text-[10px]">Under review</span>
+<span class="font-bold text-on-surface-variant font-title-md text-title-md">3.38 GPA</span>
+</div>
+</div>
+<div class="relative w-full h-3 rounded-full bg-surface-container">
+<div class="h-3 rounded-full bg-surface-dim" style="width: 84.5%;"></div>
+<div class="absolute top-0 bottom-0 left-[85%] w-0.5 bg-on-surface-variant/40"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Auxiliary Column (4 cols) -->
+<div class="xl:col-span-4 flex flex-col gap-space-md">
+<!-- Department Enrollment Donut Visual -->
+<div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Faculty Allocation</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Department Share</h2>
+</div>
+<div class="relative flex items-center justify-center my-6">
+<svg class="w-48 h-48 -rotate-90" viewbox="0 0 120 120">
+<!-- Background circle -->
+<circle cx="60" cy="60" fill="none" r="45" stroke="#eaedff" stroke-width="15"></circle>
+<!-- CS 34% (stroke-dasharray 96 186) -->
+<circle cx="60" cy="60" fill="none" r="45" stroke="#630ed4" stroke-dasharray="96.1 186.6" stroke-dashoffset="0" stroke-width="15"></circle>
+<!-- Eng 28% (stroke-dasharray 79 203) -->
+<circle cx="60" cy="60" fill="none" r="45" stroke="#4648d4" stroke-dasharray="79.1 203.6" stroke-dashoffset="-96.1" stroke-width="15"></circle>
+<!-- Business 20% (stroke-dasharray 56 226) -->
+<circle cx="60" cy="60" fill="none" r="45" stroke="#005479" stroke-dasharray="56.5 226.2" stroke-dashoffset="-175.2" stroke-width="15"></circle>
+<!-- Medicine 12% (stroke-dasharray 33 249) -->
+<circle cx="60" cy="60" fill="none" r="45" stroke="#89ceff" stroke-dasharray="33.9 248.8" stroke-dashoffset="-231.7" stroke-width="15"></circle>
+<!-- Arts/Humanities 6% (stroke-dasharray 17 265) -->
+<circle cx="60" cy="60" fill="none" r="45" stroke="#d2bbff" stroke-dasharray="16.9 265.8" stroke-dashoffset="-265.6" stroke-width="15"></circle>
+</svg>
+<!-- Donut Central Label -->
+<div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+<span class="font-display text-headline-md text-on-surface font-bold leading-none">14,820</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium mt-1">Total Enrolled</span>
+</div>
+</div>
+<!-- Legend -->
+<div class="grid grid-cols-2 gap-2 text-on-surface font-label-sm text-label-sm pt-2">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#630ed4]"></span>
+<span>Comp Sci (34%)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#4648d4]"></span>
+<span>Engineering (28%)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#005479]"></span>
+<span>Business (20%)</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#89ceff]"></span>
+<span>Medicine (12%)</span>
+</div>
+<div class="flex items-center gap-2 col-span-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#d2bbff]"></span>
+<span>Humanities &amp; Arts (6%)</span>
+</div>
+</div>
+</div>
+<!-- Financial Run-Rate & Liquidity -->
+<div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Treasury Overview</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-xs font-semibold">Q1 Fiscal</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-1">Fee Collection Run-Rate</h2>
+</div>
+<!-- Milestone Card Inside -->
+<div class="my-4 p-4 rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Cleared Cashflow</span>
+<span class="font-title-md text-title-md text-on-surface font-bold">$12.4M / $14.8M</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+<div class="h-2 rounded-full bg-gradient-to-r from-primary to-secondary" style="width: 83.8%;"></div>
+</div>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">
+            Phase 2 auto-debit triggers in 6 calendar days for unpaid balances.
+          </p>
+</div>
+<!-- Monthly Bar Comparison -->
+<div class="flex flex-col gap-2">
+<div class="flex justify-between text-on-surface-variant font-label-sm text-label-sm pb-1">
+<span>Billing Month</span>
+<span>Settled vs Deferred</span>
+</div>
+<div class="space-y-2">
+<!-- Jan -->
+<div class="flex items-center gap-3">
+<span class="w-8 font-label-sm text-label-sm text-on-surface">Jan</span>
+<div class="flex-1 h-3 rounded-full bg-surface-container flex overflow-hidden">
+<div class="bg-primary h-full" style="width: 92%"></div>
+<div class="bg-surface-dim h-full" style="width: 8%"></div>
+</div>
+<span class="font-label-sm text-label-sm font-semibold text-on-surface">$4.2M</span>
+</div>
+<!-- Feb -->
+<div class="flex items-center gap-3">
+<span class="w-8 font-label-sm text-label-sm text-on-surface">Feb</span>
+<div class="flex-1 h-3 rounded-full bg-surface-container flex overflow-hidden">
+<div class="bg-primary h-full" style="width: 86%"></div>
+<div class="bg-surface-dim h-full" style="width: 14%"></div>
+</div>
+<span class="font-label-sm text-label-sm font-semibold text-on-surface">$4.9M</span>
+</div>
+<!-- Mar -->
+<div class="flex items-center gap-3">
+<span class="w-8 font-label-sm text-label-sm text-on-surface">Mar</span>
+<div class="flex-1 h-3 rounded-full bg-surface-container flex overflow-hidden">
+<div class="bg-primary h-full" style="width: 74%"></div>
+<div class="bg-surface-dim h-full" style="width: 26%"></div>
+</div>
+<span class="font-label-sm text-label-sm font-semibold text-on-surface">$3.3M</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Section: 3 Multi-Purpose Operational Cards -->
+<section class="grid grid-cols-1 lg:grid-cols-3 gap-space-md">
+<!-- Operational Card 1: Upcoming Exams -->
+<div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-3">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<h2 class="font-title-lg text-title-lg text-on-surface font-semibold">Immediate Exam Sessions</h2>
+</div>
+<a class="font-label-sm text-label-sm text-primary font-semibold hover:underline" href="#">View All 24</a>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">
+          Midterm assessments requiring proctor sign-off within 4 hours.
+        </p>
+<div class="flex flex-col gap-3">
+<!-- Exam 1 -->
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex flex-col items-center justify-center text-on-surface">
+<span class="font-bold text-xs">CS</span>
+<span class="text-[10px] text-on-surface-variant font-medium">401</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-body-md font-semibold text-on-surface">Advanced Distributed Systems</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Hall B • Invigilator: Prof. Vane</span>
+</div>
+</div>
+<span class="px-2 py-1 rounded-md bg-error-container text-on-error-container font-label-sm text-xs font-semibold">
+              in 45m
+            </span>
+</div>
+<!-- Exam 2 -->
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex flex-col items-center justify-center text-on-surface">
+<span class="font-bold text-xs">BIO</span>
+<span class="text-[10px] text-on-surface-variant font-medium">210</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-body-md font-semibold text-on-surface">Cellular Genetics Lab Exam</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Science Lab 3 • Invigilator: Dr. H. Lin</span>
+</div>
+</div>
+<span class="px-2 py-1 rounded-md bg-surface-container-high text-on-surface font-label-sm text-xs font-semibold">
+              in 2h 10m
+            </span>
+</div>
+<!-- Exam 3 -->
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex flex-col items-center justify-center text-on-surface">
+<span class="font-bold text-xs">ENG</span>
+<span class="text-[10px] text-on-surface-variant font-medium">308</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-body-md font-semibold text-on-surface">Thermodynamics II</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Auditorium 1 • Invigilator: Dr. Moreau</span>
+</div>
+</div>
+<span class="px-2 py-1 rounded-md bg-surface-container-high text-on-surface font-label-sm text-xs font-semibold">
+              in 4h 30m
+            </span>
+</div>
+<!-- Exam 4 -->
+<div class="p-3 rounded-xl bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-lg bg-surface-container-high flex flex-col items-center justify-center text-on-surface">
+<span class="font-bold text-xs">MKT</span>
+<span class="text-[10px] text-on-surface-variant font-medium">102</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-body-md font-semibold text-on-surface">Quantitative Market Analysis</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Seminar Room 14 • Invigilator: Dr. S. Rao</span>
+</div>
+</div>
+<span class="px-2 py-1 rounded-md bg-surface-container-high text-on-surface font-label-sm text-xs font-semibold">
+              Tomorrow
+            </span>
+</div>
+</div>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Exam Control Room: Live</span>
+<button class="px-3 py-1 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm hover:bg-surface-container-high transition-colors">
+          Proctor Console
+        </button>
+</div>
+</div>
+<!-- Operational Card 2: Real-Time Event Feed -->
+<div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-3">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span>
+<h2 class="font-title-lg text-title-lg text-on-surface font-semibold">Real-Time Activity Feed</h2>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Syncing Live</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">
+          Administrative transactions, syllabus approvals, and dispatch triggers.
+        </p>
+<div class="flex flex-col gap-3.5">
+<!-- Event 1 -->
+<div class="flex items-start gap-3">
+<div class="mt-0.5 w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-primary flex-shrink-0">
+<span class="material-symbols-outlined text-sm">verified</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0">
+<p class="font-body-sm text-body-sm text-on-surface leading-tight">
+<span class="font-semibold">Dean Thorne</span> approved updated syllabus for <span class="font-medium text-primary">CS-302</span>.
+              </p>
+<span class="font-label-sm text-[11px] text-on-surface-variant mt-0.5">8 minutes ago • Academic Council</span>
+</div>
+</div>
+<!-- Event 2 -->
+<div class="flex items-start gap-3">
+<div class="mt-0.5 w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-secondary flex-shrink-0">
+<span class="material-symbols-outlined text-sm">grade</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0">
+<p class="font-body-sm text-body-sm text-on-surface leading-tight">
+                Grade moderation completed for <span class="font-semibold">Dept of Physics</span> by Dr. K. Patel.
+              </p>
+<span class="font-label-sm text-[11px] text-on-surface-variant mt-0.5">24 minutes ago • Quality Assurance</span>
+</div>
+</div>
+<!-- Event 3 -->
+<div class="flex items-start gap-3">
+<div class="mt-0.5 w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-tertiary flex-shrink-0">
+<span class="material-symbols-outlined text-sm">outgoing_mail</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0">
+<p class="font-body-sm text-body-sm text-on-surface leading-tight">
+                Automated tuition reminder dispatch <span class="font-semibold">Batch #8</span> (420 recipients) queued.
+              </p>
+<span class="font-label-sm text-[11px] text-on-surface-variant mt-0.5">1 hour ago • Finance Ops</span>
+</div>
+</div>
+<!-- Event 4 -->
+<div class="flex items-start gap-3">
+<div class="mt-0.5 w-7 h-7 rounded-full bg-surface-container-high flex items-center justify-center text-primary flex-shrink-0">
+<span class="material-symbols-outlined text-sm">person_pin</span>
+</div>
+<div class="flex flex-col flex-1 min-w-0">
+<p class="font-body-sm text-body-sm text-on-surface leading-tight">
+                Guest Faculty credentials authorized for <span class="font-semibold">Visiting Scholar Dr. Lindqvist</span>.
+              </p>
+<span class="font-label-sm text-[11px] text-on-surface-variant mt-0.5">2 hours ago • HR &amp; Registrar</span>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Immutable Audit Log</span>
+<button class="px-3 py-1 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm hover:bg-surface-container-high transition-colors">
+          Audit Trail
+        </button>
+</div>
+</div>
+<!-- Operational Card 3: Students Needing Academic Intervention -->
+<div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between pb-3">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<h2 class="font-title-lg text-title-lg text-on-surface font-semibold">At-Risk Interventions</h2>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-xs font-semibold">
+            3 High Priority
+          </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">
+          Students triggered by combined GPA degradation and attendance alert flags.
+        </p>
+<div class="flex flex-col gap-3">
+<!-- At-Risk Student 1 -->
+<div class="p-3 rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Close up professional student portrait of a young adult male with warm collegiate campus background in natural morning light" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDDqkR9IiN_x5N93l3K51fSEA3PBcLLENCOZ6eCabm8FaEGEhs1D5MpDiZVnHwvcLUKm1i-aQeHjCQcFEREDqiYCdJPqlisUAQzqVdUqF_GNmfH-G5j1uDpxbeOlTbvtrGFLAEucHwKXOXde935lck0wV-zPWLpT4EBDRxdX_mCgPv0-Hz6ry-ybOricRRM_8zwW2ibhymY8hxPjruRbU3t0fvFm0TuXeMmCEKxIS4cxfBY3o5NUuGe6w"/>
+<div class="flex flex-col">
+<span class="font-title-md text-body-md font-semibold text-on-surface">Julian Hayes</span>
+<span class="font-label-sm text-[11px] text-on-surface-variant">ID: NX-8921 • Year 2 CS</span>
+</div>
+</div>
+<button class="px-3 py-1 rounded-lg bg-primary text-on-primary font-label-sm text-xs font-semibold hover:opacity-90 transition-opacity">
+                Intervene
+              </button>
+</div>
+<div class="flex items-center justify-between text-[11px] font-label-sm pt-1">
+<span class="text-error font-medium">GPA: 2.14 (-0.68)</span>
+<span class="px-2 py-0.5 rounded-md bg-error-container text-on-error-container font-medium">Attendance 68%</span>
+<span class="text-on-surface-variant">Advisor: Dr. Miller</span>
+</div>
+</div>
+<!-- At-Risk Student 2 -->
+<div class="p-3 rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of a young female engineering student on campus with books in soft ambient library lighting, focused expression" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXnQVOsQ_bS0Tr_wKS-e224PqFGp4lOSl_RF2annKEq1qTodBzTAPNt3s5gVbksHs7C-czb_web_IGgf8-nsePIyzZ-451yU29R0fCObN1Oso827cbMxzQxX2gMqNcnPUMmbtWkuVUor1O_qH9o_ROrDkRkKvV1eLU6YkOlry61kaVykLBSOhUZK-1JYtdcEAdOfbasI_6_UFwiKj9UuSsGxw5s_-eImU5Lx-jq7Ubn_6XetY-Q5vLkg"/>
+<div class="flex flex-col">
+<span class="font-title-md text-body-md font-semibold text-on-surface">Maya Sterling</span>
+<span class="font-label-sm text-[11px] text-on-surface-variant">ID: NX-7340 • Year 3 Mech Eng</span>
+</div>
+</div>
+<button class="px-3 py-1 rounded-lg bg-primary text-on-primary font-label-sm text-xs font-semibold hover:opacity-90 transition-opacity">
+                Intervene
+              </button>
+</div>
+<div class="flex items-center justify-between text-[11px] font-label-sm pt-1">
+<span class="text-error font-medium">GPA: 2.30 (-0.55)</span>
+<span class="px-2 py-0.5 rounded-md bg-error-container text-on-error-container font-medium">Attendance 71%</span>
+<span class="text-on-surface-variant">Advisor: Prof. Vance</span>
+</div>
+</div>
+<!-- At-Risk Student 3 -->
+<div class="p-3 rounded-xl bg-surface-container-low flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<img class="w-9 h-9 rounded-full object-cover" data-alt="Portrait of an international male college student wearing spectacles with architectural Nexus campus building in background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA6N8znuBqyRIJNVrj9fhmcSW6FILRgIyaAX_7mi5Wr21FM2ov_uT3tYvpMtX-U2OE_HU5YRNL8PVupJRhy6Jb1RRYMljos5UedAwoxUpDLKtxCpW05_-RYif-dD0kT4K0nZZXmkk8ILgJLznlzDun9t2dxz6BchIOr0_4-4tAc4ULDuhCjqlaxln2hehUu5_0cAr_P0gmQ8jJ1vkFg5DUY3CEJ9Y4T01nEdV3lbdL90-hf1w3Tyi5niQ"/>
+<div class="flex flex-col">
+<span class="font-title-md text-body-md font-semibold text-on-surface">Devon Ray</span>
+<span class="font-label-sm text-[11px] text-on-surface-variant">ID: NX-9042 • Year 1 Business</span>
+</div>
+</div>
+<button class="px-3 py-1 rounded-lg bg-primary text-on-primary font-label-sm text-xs font-semibold hover:opacity-90 transition-opacity">
+                Intervene
+              </button>
+</div>
+<div class="flex items-center justify-between text-[11px] font-label-sm pt-1">
+<span class="text-error font-medium">GPA: 2.41 (-0.42)</span>
+<span class="px-2 py-0.5 rounded-md bg-error-container text-on-error-container font-medium">Attendance 73%</span>
+<span class="text-on-surface-variant">Advisor: Dr. Gomez</span>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-4 flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Dean's Advisory Threshold: 75%</span>
+<button class="px-3 py-1 rounded-lg bg-surface-container text-on-surface font-label-sm text-label-sm hover:bg-surface-container-high transition-colors">
+          Batch Notify Advisors
+        </button>
+</div>
+</div>
+</section>
+</div>
+<script>
+  (function() {
+    const btn = document.getElementById('quickActionsBtn');
+    const dropdown = document.getElementById('quickActionsDropdown');
+    
+    if (btn && dropdown) {
+      btn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        dropdown.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', function(e) {
+        if (!dropdown.contains(e.target) && !btn.contains(e.target)) {
+          dropdown.classList.add('hidden');
+        }
+      });
+    }
+  })();
+</script></main></div></body></html>

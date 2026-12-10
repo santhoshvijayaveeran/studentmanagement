@@ -65,7 +65,6 @@ The new dependencies are:
 ```text
 celery==5.7.0
 redis==5.3.1
-djangorestframework==3.18.3
 ```
 
 Local development works without Redis because email dispatch defaults to
@@ -302,53 +301,32 @@ type are ready to use once an assignment model/event is added.
 
 ---
 
-## 9. REST API
+## 9. HTML views
 
-Base URL: `/api/notifications/`. All endpoints require authentication.
+The notification centre is server rendered; there is no JSON API. All routes
+require an authenticated session.
 
-### User endpoints
-
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/api/notifications/` | Own notifications (pagination, `type`, `is_read`, `search`, `ordering`) |
-| `GET` | `/api/notifications/<id>/` | Own notification detail |
-| `PATCH` / `POST` | `/api/notifications/<id>/read/` | Mark one as read |
-| `POST` | `/api/notifications/mark-all-read/` | Mark all as read |
-| `GET` | `/api/notifications/unread-count/` | Unread badge count |
-| `GET` / `PATCH` | `/api/notifications/preferences/` | Email preference settings |
-| `GET` | `/api/notifications/email-history/` | Own delivery history |
-
-### Principal endpoints
+### User routes
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/notifications/admin/email-logs/` | All delivery logs |
-| `GET` | `/api/notifications/admin/email-logs/<uuid>/` | One delivery log |
-| `POST` | `/api/notifications/admin/retry/<uuid>/` | Retry a failed email |
-| `POST` | `/api/notifications/admin/send-announcement/` | Send an announcement |
+| `GET` | `/notifications/` | Own notifications (pagination, `type`, `is_read`, `search`) |
+| `GET` | `/notifications/<id>/` | Own notification detail (marks it read) |
+| `POST` | `/notifications/<id>/read/` | Mark one as read |
+| `POST` | `/notifications/mark-all-read/` | Mark all as read |
+| `GET` / `POST` | `/notifications/preferences/` | Email preference settings |
 
-Example announcement:
+### Principal routes
 
-```json
-{
-  "title": "Mid-term schedule",
-  "message": "The mid-term timetable is now available.",
-  "roles": ["student", "staff"],
-  "send_email": true
-}
-```
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/notifications/admin/email-logs/` | All delivery logs |
+| `POST` | `/notifications/admin/email-logs/<uuid>/retry/` | Retry a failed email |
+| `GET` / `POST` | `/notifications/admin/send-announcement/` | Send an announcement |
 
-Response:
+Announcement form fields: `title`, `message`, `roles` (repeated), and an
+optional `send_email` checkbox.
 
-```json
-{
-  "notifications_created": 42,
-  "recipients": 42
-}
-```
-
-Email logs never expose `context_data`, internal exception details, SMTP
-credentials or provider secrets.
 
 ---
 

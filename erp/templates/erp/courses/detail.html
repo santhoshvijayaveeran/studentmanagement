@@ -1,0 +1,63 @@
+{% extends "erp/base.html" %}
+{% block title %}{{ course.code }}{% endblock %}
+{% block breadcrumb %}Courses / {{ course.code }}{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">{{ course.code }} · {{ course.name }}</h1>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">{{ course.get_course_type_display }} · {{ course.credits }} credits · {{ course.semester }} {{ course.academic_year }}</p>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <a href="{% url 'erp_courses' %}" class="erp-btn erp-btn-ghost">Back</a>
+      {% if 'update' in permissions.courses %}<a href="{% url 'erp_course_edit' course.id %}" class="erp-btn erp-btn-primary"><span class="material-symbols-outlined text-lg">edit</span>Edit</a>{% endif %}
+      {% if 'delete' in permissions.courses %}<form method="post" action="{% url 'erp_course_archive' course.id %}" data-confirm="Archive {{ course.code }}?">{% csrf_token %}<button type="submit" class="erp-btn erp-btn-ghost text-error">Archive</button></form>{% endif %}
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-space-sm">
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Enrolled</span><div class="font-display text-headline-md text-on-surface mt-2">{{ enrolled_count }}/{{ course.capacity }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">{{ fill_percentage }}% filled</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Department</span><div class="font-title-md text-title-md text-on-surface mt-2">{{ course.department.name|default:"—" }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Instructor</span><div class="font-title-md text-title-md text-on-surface mt-2">{{ course.instructor.user.get_full_name|default:"Unassigned" }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Schedule</span><div class="font-title-md text-title-md text-on-surface mt-2">{{ course.schedule|default:"TBA" }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">{{ course.room|default:"Room TBA" }}</span></div>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-space-md">
+    <div class="xl:col-span-2 p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Roster</h2>
+      <div class="overflow-x-auto rounded-xl border border-outline-variant/20">
+        <table class="erp-table"><thead><tr><th>Student</th><th>Roll No.</th><th>Department</th><th>Status</th></tr></thead><tbody>
+          {% for enrollment in roster %}
+          <tr><td><a href="{% url 'erp_student_detail' enrollment.student.id %}" class="font-label-md text-label-md font-semibold text-on-surface hover:text-primary">{{ enrollment.student.name }}</a></td><td>{{ enrollment.student.roll_number }}</td><td>{{ enrollment.student.get_department_display }}</td><td><span class="erp-badge erp-badge-green">{{ enrollment.get_status_display }}</span></td></tr>
+          {% empty %}<tr><td colspan="4" class="text-center py-6 text-on-surface-variant">No enrolled students.</td></tr>{% endfor %}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+      <h2 class="font-title-lg text-title-lg text-on-surface mb-3">Course Details</h2>
+      <dl class="flex flex-col gap-2 font-body-sm text-body-sm">
+        <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Prerequisite</dt><dd class="text-right">{{ course.prerequisite|default:"None" }}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Delivery</dt><dd class="text-right">{{ course.get_delivery_mode_display|default:"—" }}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Lab hours</dt><dd class="text-right">{{ course.lab_hours_per_week }} per week</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Credits</dt><dd class="text-right">{{ course.credits }}</dd></div>
+        <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Status</dt><dd class="text-right">{{ course.get_status_display }}</dd></div>
+      </dl>
+      {% if course.description %}<p class="mt-4 font-body-sm text-body-sm text-on-surface-variant">{{ course.description }}</p>{% endif %}
+      {% if course.learning_outcomes %}<div class="mt-4 pt-4 border-t border-outline-variant/20"><h3 class="font-label-lg text-label-lg font-semibold mb-1">Learning Outcomes</h3><p class="font-body-sm text-body-sm text-on-surface-variant">{{ course.learning_outcomes }}</p></div>{% endif %}
+    </div>
+  </div>
+
+  {% if grades %}
+  <section class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Gradebook Snapshot</h2>
+    <div class="overflow-x-auto rounded-xl border border-outline-variant/20">
+      <table class="erp-table"><thead><tr><th>Student</th><th>Assignment</th><th>Midterm</th><th>Lab</th><th>Final</th><th>Total</th><th>Grade</th></tr></thead><tbody>
+        {% for grade in grades %}
+        <tr><td>{{ grade.enrollment.student.name }}</td><td>{{ grade.assignment_marks|floatformat:1 }}</td><td>{{ grade.midterm_marks|floatformat:1 }}</td><td>{{ grade.lab_marks|floatformat:1 }}</td><td>{{ grade.final_marks|floatformat:1 }}</td><td>{{ grade.total_marks }}</td><td><span class="erp-badge erp-badge-blue">{{ grade.grade }}</span></td></tr>
+        {% endfor %}
+      </tbody></table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

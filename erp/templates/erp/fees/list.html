@@ -1,0 +1,68 @@
+{% extends "erp/base.html" %}
+{% block title %}Fees &amp; Accounts{% endblock %}
+{% block breadcrumb %}Fees{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div>
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase"><span class="w-2 h-2 rounded-full bg-secondary"></span>Finance • Treasury</div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Fees &amp; Accounts</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Track billed revenue, collections and scholarships across the campus.</p>
+    </div>
+    <div class="flex items-center gap-space-sm flex-wrap">
+      <a href="{% url 'erp_payments' %}" class="erp-btn erp-btn-ghost"><span class="material-symbols-outlined text-lg">receipt_long</span>Payments</a>
+      <a href="{% url 'erp_fees_export' %}?{{ querystring }}" class="erp-btn erp-btn-ghost"><span class="material-symbols-outlined text-lg">file_download</span>Export CSV</a>
+      {% if 'create' in permissions.fees %}<a href="{% url 'erp_fees_batch' %}" class="erp-btn erp-btn-ghost"><span class="material-symbols-outlined text-lg">dynamic_feed</span>Batch Invoicing</a>
+      <a href="{% url 'erp_invoice_create' %}" class="erp-btn erp-btn-primary"><span class="material-symbols-outlined text-lg">add</span>New Invoice</a>{% endif %}
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-space-sm">
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Total Billed</span><div class="font-display text-headline-md text-on-surface mt-2">${{ stats.billed }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Collected</span><div class="font-display text-headline-md text-secondary mt-2">${{ stats.collected }}</div><span class="font-label-sm text-label-sm text-secondary">{{ stats.collection_rate }}% clearance</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Outstanding</span><div class="font-display text-headline-md text-error mt-2">${{ stats.outstanding }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">{{ stats.impacted_students }} students impacted</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Scholarships</span><div class="font-display text-headline-md text-on-surface mt-2">${{ stats.scholarship_total }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">{{ stats.scholarship_count }} waived invoices</span></div>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-space-md">
+    <div class="xl:col-span-2 p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Monthly Collections</h2>
+      <div class="flex flex-col gap-2">
+        {% for row in monthly_rows %}
+        <div class="flex items-center gap-2"><span class="w-10 text-on-surface-variant font-label-sm text-label-sm">{{ row.label }}</span><div class="flex-1 h-2 rounded-full bg-surface-container"><div class="h-2 rounded-full bg-gradient-to-r from-primary to-secondary" style="width:{{ row.width }}%"></div></div><span class="w-20 text-right text-on-surface-variant font-label-sm text-label-sm">${{ row.value|floatformat:0 }}</span></div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+      <h2 class="font-title-lg text-title-lg text-on-surface mb-3">Fee Composition</h2>
+      <div class="flex flex-col gap-2">
+        {% for item in stats.composition %}
+        <div class="flex items-center justify-between gap-2"><span class="font-body-sm text-body-sm">{{ item.label }}</span><span class="font-label-sm text-label-sm text-on-surface-variant">${{ item.total }} · {{ item.share }}%</span></div>
+        {% empty %}<p class="font-body-sm text-on-surface-variant">No invoices yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <section class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <form method="get" data-autosubmit class="flex flex-col xl:flex-row xl:items-end gap-space-sm">
+      <div class="relative flex-1 min-w-[220px]"><label class="erp-label" for="search">Search</label><div class="relative"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span><input id="search" name="search" value="{{ filters.search }}" class="erp-input pl-9" placeholder="Invoice, student or roll number"/></div></div>
+      <div class="w-full sm:w-40"><label class="erp-label" for="status">Status</label><select id="status" name="status" class="erp-select"><option value="">All Statuses</option>{% for value, label in stats.statuses %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="w-full sm:w-44"><label class="erp-label" for="fee_type">Category</label><select id="fee_type" name="fee_type" class="erp-select"><option value="">All Categories</option>{% for value, label in stats.fee_types %}<option value="{{ value }}" {% if filters.fee_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="w-full sm:w-44"><label class="erp-label" for="department">Department</label><select id="department" name="department" class="erp-select"><option value="">All Departments</option>{% for dept in stats.departments %}<option value="{{ dept.code }}" {% if filters.department == dept.code %}selected{% endif %}>{{ dept.name }}</option>{% endfor %}</select></div>
+      <div class="w-full sm:w-32"><label class="erp-label" for="year">Year</label><select id="year" name="year" class="erp-select"><option value="">All Years</option>{% for year in stats.years %}<option value="{{ year }}" {% if filters.year == year|stringformat:'s' %}selected{% endif %}>{{ year }}</option>{% endfor %}</select></div>
+      <button type="submit" class="erp-btn erp-btn-primary">Apply</button>
+    </form>
+    {% include "erp/fees/_table.html" %}
+    {% include "erp/partials/pagination.html" %}
+  </section>
+
+  <section class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <h2 class="font-title-lg text-title-lg text-on-surface mb-3">Recent Payments</h2>
+    <div class="flex flex-col gap-1">
+      {% for payment in stats.recent_payments %}
+      <div class="flex items-center justify-between gap-2 py-1.5 border-b border-outline-variant/10 last:border-0"><div class="min-w-0"><p class="font-label-md text-label-md truncate">{{ payment.fee.student.name }} · {{ payment.fee.invoice_number }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ payment.get_method_display }} · {{ payment.paid_at|date:"M d, Y H:i" }}</p></div><span class="font-label-lg text-label-lg font-semibold text-secondary">${{ payment.amount|floatformat:2 }}</span></div>
+      {% empty %}<p class="font-body-sm text-on-surface-variant">No payments recorded yet.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

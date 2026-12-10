@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import auth_views, views
 
 urlpatterns = [
     # ==================== AUTHENTICATION ====================
@@ -8,6 +8,17 @@ urlpatterns = [
     path('logout/', views.user_logout, name='logout'),
     path('register/', views.user_signup, name='register'),
     path('faculty-profile-setup/', views.faculty_profile_setup, name='faculty_profile_setup'),
+    path('password-reset/', auth_views.RateLimitedPasswordResetView.as_view(), name='password_reset'),
+    path('password-reset/done/', auth_views.PasswordResetDoneView.as_view(), name='password_reset_done'),
+    path('reset/<uidb64>/<token>/', auth_views.NotifyingPasswordResetConfirmView.as_view(), name='password_reset_confirm'),
+    path('reset/done/', auth_views.PasswordResetCompleteView.as_view(), name='password_reset_complete'),
+    path('password-change/', auth_views.NotifyingPasswordChangeView.as_view(), name='password_change'),
+    path('password-change/done/', auth_views.PasswordChangeDoneView.as_view(), name='password_change_done'),
+
+    # ==================== ACCOUNT APPROVALS ====================
+    path('admin/approvals/', views.pending_approvals, name='pending_approvals'),
+    path('admin/approvals/<int:user_id>/approve/', views.approve_user, name='approve_user'),
+    path('admin/approvals/<int:user_id>/reject/', views.reject_user, name='reject_user'),
     
     # ==================== DASHBOARDS ====================
     path('dashboard/', views.dashboard, name='dashboard'),
@@ -41,8 +52,16 @@ urlpatterns = [
     
     # ==================== ATTENDANCE MANAGEMENT ====================
     path('attendance/', views.attendance_list, name='attendance_list'),
+    path('attendance/mark/', views.attendance_mark, name='attendance_mark'),
     path('attendance/record/', views.attendance_record, name='attendance_record'),
     path('attendance/update/<int:record_id>/', views.attendance_update, name='attendance_update'),
+
+    # ==================== STAFF ATTENDANCE MANAGEMENT ====================
+    path('staff-attendance/', views.staff_attendance_list, name='staff_attendance_list'),
+    path('staff-attendance/check-in/', views.staff_attendance_check_in, name='staff_attendance_check_in'),
+    path('staff-attendance/check-out/', views.staff_attendance_check_out, name='staff_attendance_check_out'),
+    path('staff-attendance/record/', views.staff_attendance_record, name='staff_attendance_record'),
+    path('staff-attendance/update/<int:record_id>/', views.staff_attendance_update, name='staff_attendance_update'),
     
     # ==================== GRADE MANAGEMENT ====================
     path('grades/', views.grade_list, name='grade_list'),
@@ -95,4 +114,7 @@ urlpatterns = [
     
     # ==================== LEAVE MANAGEMENT ====================
     path('leave/', views.leave_dashboard, name='leave_dashboard'),
+    path('leave/approvals/', views.leave_approvals, name='leave_approvals'),
+    path('leave/approvals/<int:leave_id>/decide/', views.leave_decide, name='leave_decide'),
+    path('profile/update/', views.student_profile_update, name='student_profile_update'),
 ]

@@ -249,6 +249,9 @@ def send_enrollment_confirmed_email(enrollment):
             logger.warning(f"No user associated with student {enrollment.student}")
             return False
         
+        instructor = getattr(enrollment.course.instructor, 'user', None)
+        instructor_name = instructor.get_full_name() if instructor else 'To be assigned'
+
         subject = f"Enrollment Confirmed: {enrollment.course.code}"
         message = f"""
 Hello {student_user.get_full_name()},
@@ -256,7 +259,7 @@ Hello {student_user.get_full_name()},
 Your enrollment has been confirmed for the following course:
 
 Course: {enrollment.course.code} - {enrollment.course.name}
-Instructor: {enrollment.course.instructor.user.get_full_name()}
+Instructor: {instructor_name}
 Credits: {enrollment.course.credits}
 Semester: {enrollment.semester}
 

@@ -1,0 +1,7 @@
+{% extends "notifications/emails/base.html" %}
+{% block eyebrow %}Result Published{% endblock %}
+{% block heading %}Your result is available{% endblock %}
+{% block content %}
+<p>{{ message|linebreaksbr }}</p>
+<p>Sign in to your portal to view the complete result and grade breakdown.</p>
+{% endblock %}

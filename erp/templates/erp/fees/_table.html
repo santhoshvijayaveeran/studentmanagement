@@ -1,0 +1,27 @@
+<div class="mt-4 overflow-x-auto rounded-xl border border-outline-variant/20">
+  <table class="erp-table">
+    <thead><tr><th>Invoice</th><th>Student</th><th>Category</th><th>Billed</th><th>Paid</th><th>Balance</th><th>Due</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+    <tbody>
+      {% for invoice in invoices %}
+      <tr>
+        <td><a href="{% url 'erp_invoice_detail' invoice.id %}" class="font-label-lg text-label-lg font-semibold text-on-surface hover:text-primary">{{ invoice.invoice_number }}</a><p class="font-label-sm text-label-sm text-on-surface-variant">{{ invoice.semester }} · {{ invoice.year }}</p></td>
+        <td><p class="font-label-md text-label-md">{{ invoice.student.name }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ invoice.student.roll_number }}</p></td>
+        <td><span class="erp-badge erp-badge-gray">{{ invoice.get_fee_type_display }}</span></td>
+        <td class="font-label-md">${{ invoice.amount|floatformat:2 }}</td>
+        <td class="font-label-md text-secondary">${{ invoice.paid_amount|floatformat:2 }}</td>
+        <td class="font-label-md {% if invoice.outstanding_amount > 0 %}text-error{% endif %}">${{ invoice.outstanding_amount|floatformat:2 }}</td>
+        <td>{{ invoice.due_date }}</td>
+        <td><span class="erp-badge {% if invoice.payment_status == 'paid' %}erp-badge-green{% elif invoice.payment_status == 'waived' %}erp-badge-blue{% elif invoice.payment_status == 'partial' %}erp-badge-blue{% else %}erp-badge-red{% endif %}">{{ invoice.get_payment_status_display }}</span></td>
+        <td class="text-right">
+          <div class="flex items-center justify-end gap-1">
+            <a href="{% url 'erp_invoice_detail' invoice.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2">Open</a>
+            {% if 'update' in permissions.fees %}<a href="{% url 'erp_invoice_edit' invoice.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2">Edit</a>{% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="text-center py-8 text-on-surface-variant font-body-sm">No invoices match these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

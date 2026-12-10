@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 
-from .models import User, Faculty, Student, Department, Course, Enrollment, Attendance, Grade, Fee, Transcript, DegreeAudit, FacultyReport, Notification, Book, BookInstance, BorrowRecord, Classroom, TimetableSlot, Exam
+from .models import User, Faculty, Student, Department, Course, Enrollment, Attendance, StaffAttendance, Grade, Fee, Transcript, DegreeAudit, FacultyReport, Notification, Book, BookInstance, BorrowRecord, Classroom, TimetableSlot, Exam
 
 
 @admin.register(User)
@@ -67,6 +67,15 @@ class AttendanceAdmin(admin.ModelAdmin):
     search_fields = ('enrollment__student__name', 'enrollment__course__code')
     list_filter = ('status', 'date', 'created_at')
     readonly_fields = ('created_at',)
+
+
+@admin.register(StaffAttendance)
+class StaffAttendanceAdmin(admin.ModelAdmin):
+    """Staff attendance admin configuration."""
+    list_display = ('user', 'date', 'status', 'check_in', 'check_out', 'recorded_by', 'updated_at')
+    search_fields = ('user__username', 'user__first_name', 'user__last_name', 'user__email')
+    list_filter = ('status', 'date', 'updated_at')
+    readonly_fields = ('created_at', 'updated_at')
 
 
 @admin.register(Grade)

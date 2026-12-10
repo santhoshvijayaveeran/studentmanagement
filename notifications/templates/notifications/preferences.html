@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Email Preferences{% endblock %}
+{% block breadcrumb %}Preferences{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto flex flex-col gap-space-lg">
+  <section>
+    <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase">
+      <span class="w-2 h-2 rounded-full bg-secondary"></span> System
+    </div>
+    <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Email Preferences</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant">Choose which non-security emails you receive.</p>
+  </section>
+
+  <form method="post" class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm p-6 flex flex-col gap-space-sm">
+    {% csrf_token %}
+    <label class="flex items-start justify-between gap-space-md py-3 border-b border-outline-variant/15 cursor-pointer">
+      <span><span class="block font-body-sm text-body-sm text-on-surface font-medium">Account emails</span><span class="block font-label-sm text-label-sm text-on-surface-variant">Registration, approval and account updates.</span></span>
+      <input type="checkbox" name="account_emails" {% if preferences.account_emails %}checked{% endif %} class="mt-1 h-5 w-5 rounded border-outline-variant text-primary focus:ring-primary"/>
+    </label>
+    <label class="flex items-start justify-between gap-space-md py-3 border-b border-outline-variant/15 cursor-pointer">
+      <span><span class="block font-body-sm text-body-sm text-on-surface font-medium">Academic emails</span><span class="block font-label-sm text-label-sm text-on-surface-variant">Assignments, exams, results and leave updates.</span></span>
+      <input type="checkbox" name="academic_emails" {% if preferences.academic_emails %}checked{% endif %} class="mt-1 h-5 w-5 rounded border-outline-variant text-primary focus:ring-primary"/>
+    </label>
+    <label class="flex items-start justify-between gap-space-md py-3 border-b border-outline-variant/15 cursor-pointer">
+      <span><span class="block font-body-sm text-body-sm text-on-surface font-medium">Attendance emails</span><span class="block font-label-sm text-label-sm text-on-surface-variant">Absence alerts and low attendance warnings.</span></span>
+      <input type="checkbox" name="attendance_emails" {% if preferences.attendance_emails %}checked{% endif %} class="mt-1 h-5 w-5 rounded border-outline-variant text-primary focus:ring-primary"/>
+    </label>
+    <label class="flex items-start justify-between gap-space-md py-3 border-b border-outline-variant/15 cursor-pointer">
+      <span><span class="block font-body-sm text-body-sm text-on-surface font-medium">Fee emails</span><span class="block font-label-sm text-label-sm text-on-surface-variant">Payment reminders and confirmations.</span></span>
+      <input type="checkbox" name="fee_emails" {% if preferences.fee_emails %}checked{% endif %} class="mt-1 h-5 w-5 rounded border-outline-variant text-primary focus:ring-primary"/>
+    </label>
+    <label class="flex items-start justify-between gap-space-md py-3 border-b border-outline-variant/15 cursor-pointer">
+      <span><span class="block font-body-sm text-body-sm text-on-surface font-medium">Announcements</span><span class="block font-label-sm text-label-sm text-on-surface-variant">Institution and administrative announcements.</span></span>
+      <input type="checkbox" name="announcement_emails" {% if preferences.announcement_emails %}checked{% endif %} class="mt-1 h-5 w-5 rounded border-outline-variant text-primary focus:ring-primary"/>
+    </label>
+    <div class="flex items-center justify-between gap-space-md py-3">
+      <span><span class="block font-body-sm text-body-sm text-on-surface font-medium">Security emails</span><span class="block font-label-sm text-label-sm text-on-surface-variant">Always enabled to protect your account.</span></span>
+      <span class="px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label-sm text-[11px] font-semibold">Required</span>
+    </div>
+    <div class="flex justify-end mt-3">
+      <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+        <span class="material-symbols-outlined text-lg">save</span> Save Preferences
+      </button>
+    </div>
+  </form>
+</div>
+{% endblock %}

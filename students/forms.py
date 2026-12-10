@@ -1,8 +1,9 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.contrib.auth import authenticate
+from django.utils import timezone
 
-from .models import User, Student, Faculty, Department, Course, Enrollment, Attendance, Grade, Fee, Transcript, DegreeAudit
+from .models import User, Student, Faculty, Department, Course, Enrollment, Attendance, StaffAttendance, Grade, Fee, Transcript, DegreeAudit
 
 
 class UserLoginForm(forms.Form):
@@ -102,9 +103,17 @@ class UserSignupForm(UserCreationForm):
     
     def save(self, commit=True):
         user = super().save(commit=False)
-        user.role = self.cleaned_data.get('role', 'student')
+        role = self.cleaned_data.get('role', 'student')
+        user.role = role
         user.phone = self.cleaned_data.get('phone', '')
         user.department = self.cleaned_data.get('department', '')
+        # Faculty accounts must be reviewed before they can access staff
+        # features. Student accounts remain self-service.
+        if role in ('faculty', 'staff'):
+            user.approval_status = 'pending'
+            user.is_active = False
+        else:
+            user.approval_status = 'approved'
         if commit:
             user.save()
         return user
@@ -185,6 +194,45 @@ class AttendanceForm(forms.ModelForm):
             'date': forms.DateInput(attrs={'class': 'w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all', 'type': 'date'}),
             'status': forms.Select(attrs={'class': 'w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all'}),
             'remarks': forms.TextInput(attrs={'class': 'w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all', 'placeholder': 'Optional remarks'}),
+        }
+
+
+class AttendanceBatchForm(forms.Form):
+    """Select a course and date for batch student attendance marking."""
+
+    course = forms.ModelChoiceField(
+        queryset=Course.objects.none(),
+        empty_label='Select a course',
+        widget=forms.Select(attrs={'class': 'w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all'}),
+    )
+    date = forms.DateField(
+        initial=timezone.localdate,
+        widget=forms.DateInput(attrs={'class': 'w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all', 'type': 'date'}),
+    )
+
+    def __init__(self, *args, faculty=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        courses = Course.objects.all()
+        if faculty is not None:
+            courses = courses.filter(instructor=faculty)
+        self.fields['course'].queryset = courses.select_related('department').order_by('code')
+
+    def clean_date(self):
+        date = self.cleaned_data['date']
+        if date > timezone.localdate():
+            raise forms.ValidationError('Attendance cannot be recorded for a future date.')
+        return date
+
+
+class StaffAttendanceForm(forms.ModelForm):
+    """Form for a principal to override a staff attendance record."""
+
+    class Meta:
+        model = StaffAttendance
+        fields = ['status', 'remarks']
+        widgets = {
+            'status': forms.Select(attrs={'class': 'w-full px-3 py-2 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all'}),
+            'remarks': forms.TextInput(attrs={'class': 'w-full px-3 py-2 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm placeholder:text-outline focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all', 'placeholder': 'Optional remarks'}),
         }
 
 
@@ -288,3 +336,15 @@ class DegreeAuditForm(forms.ModelForm):
         if len([ch for ch in normalized if ch.isdigit()]) < 7:
             raise forms.ValidationError('Please enter a valid phone number.')
         return phone
+
+
+class StudentPersonalForm(forms.ModelForm):
+    """Student-owned fields; academic and identity fields remain admin-controlled."""
+
+    class Meta:
+        model = Student
+        fields = ['phone', 'email']
+        widgets = {
+            'phone': forms.TextInput(attrs={'class': 'w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface'}),
+            'email': forms.EmailInput(attrs={'class': 'w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface'}),
+        }

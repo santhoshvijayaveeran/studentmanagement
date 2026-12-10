@@ -1,0 +1,81 @@
+{% extends "erp/base.html" %}
+{% block title %}Grades &amp; Assessment{% endblock %}
+{% block breadcrumb %}Grades{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div>
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase"><span class="w-2 h-2 rounded-full bg-secondary"></span>Academic Affairs • Assessment</div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Grades &amp; Assessment</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Moderate, publish and audit {{ stats.records }} grade records.</p>
+    </div>
+    <div class="flex items-center gap-space-sm flex-wrap">
+      <a href="{% url 'erp_grades_export' %}?{{ querystring }}" class="erp-btn erp-btn-ghost"><span class="material-symbols-outlined text-lg">file_download</span>Export CSV</a>
+      {% if 'update' in permissions.grades %}<a href="{% url 'erp_grades_batch' %}" class="erp-btn erp-btn-primary"><span class="material-symbols-outlined text-lg">edit_note</span>Batch Entry</a>{% endif %}
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-space-sm">
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Average CGPA</span><div class="font-display text-headline-md text-on-surface mt-2">{{ stats.average_cgpa }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">Across transcripts</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Honor Roll</span><div class="font-display text-headline-md text-secondary mt-2">{{ stats.honor_roll }}</div><span class="font-label-sm text-label-sm text-secondary">{{ stats.honor_roll_percentage }}% of students</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Published</span><div class="font-display text-headline-md text-on-surface mt-2">{{ stats.submitted }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">Results released</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Pending Moderation</span><div class="font-display text-headline-md text-warning mt-2">{{ stats.pending_moderation }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">Requires review</span></div>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-space-md">
+    <div class="xl:col-span-2 p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Grade Distribution</h2>
+      <div class="flex items-end gap-2 h-40">
+        {% for row in stats.distribution %}
+        <div class="flex-1 flex flex-col items-center justify-end h-full gap-1">
+          <span class="font-label-sm text-label-sm text-on-surface-variant">{{ row.count }}</span>
+          <div class="w-full rounded-t bg-gradient-to-t from-primary to-secondary" style="height:{% widthratio row.percentage max_distribution 100 %}%"></div>
+          <span class="font-label-md font-semibold">{{ row.grade }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+      <h2 class="font-title-lg text-title-lg text-on-surface mb-3">Discrepancy Flags</h2>
+      <div class="flex flex-col gap-2">
+        {% for item in stats.discrepancies %}
+        <div class="p-2 rounded-lg bg-warning/5 border border-warning/20"><p class="font-label-md font-semibold">{{ item.course_code }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ item.count }} records · variance {{ item.variance }}%</p></div>
+        {% empty %}<p class="font-body-sm text-on-surface-variant">No discrepancies flagged.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <section class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <form method="get" data-autosubmit class="flex flex-col xl:flex-row xl:items-end gap-space-sm">
+      <div class="relative flex-1 min-w-[220px]"><label class="erp-label" for="search">Search</label><div class="relative"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span><input id="search" name="search" value="{{ filters.search }}" class="erp-input pl-9" placeholder="Student, roll number or course"/></div></div>
+      <div class="w-full sm:w-52"><label class="erp-label" for="course">Course</label><select id="course" name="course" class="erp-select"><option value="">All Courses</option>{% for course in courses %}<option value="{{ course.id }}" {% if filters.course == course.id|stringformat:'s' %}selected{% endif %}>{{ course.code }} · {{ course.name }}</option>{% endfor %}</select></div>
+      <div class="w-full sm:w-36"><label class="erp-label" for="grade">Grade</label><select id="grade" name="grade" class="erp-select"><option value="">All Grades</option>{% for value, label in grade_choices %}<option value="{{ value }}" {% if filters.grade == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="w-full sm:w-44"><label class="erp-label" for="moderation_status">Moderation</label><select id="moderation_status" name="moderation_status" class="erp-select"><option value="">Any</option>{% for value, label in moderation_choices %}<option value="{{ value }}" {% if filters.moderation_status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="w-full sm:w-36"><label class="erp-label" for="released">Released</label><select id="released" name="released" class="erp-select"><option value="">Any</option><option value="true" {% if filters.released == 'true' %}selected{% endif %}>Published</option><option value="false" {% if filters.released == 'false' %}selected{% endif %}>Unpublished</option></select></div>
+      <button type="submit" class="erp-btn erp-btn-primary">Apply</button>
+    </form>
+
+    {% if 'approve' in permissions.grades %}
+    <div class="mt-3 flex flex-wrap items-end gap-2 px-3 py-2 rounded-xl bg-primary/5 border border-primary/15">
+      <p class="font-label-sm text-label-sm text-on-surface-variant self-center mr-2">Select rows below, then moderate or publish:</p>
+      <form method="post" action="{% url 'erp_grades_publish' %}" class="flex items-end gap-2 ml-auto">{% csrf_token %}
+        <div><label class="erp-label" for="publishCourse">Publish verified for</label><select id="publishCourse" name="course" class="erp-select"><option value="">All courses</option>{% for course in courses %}<option value="{{ course.id }}">{{ course.code }}</option>{% endfor %}</select></div>
+        <button type="submit" class="erp-btn erp-btn-primary">Publish results</button>
+      </form>
+    </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'erp_grades_moderate' %}" id="gradeBulkForm" class="mt-3">
+      {% csrf_token %}
+      {% if 'approve' in permissions.grades %}
+      <div class="flex flex-wrap items-end gap-2 mb-3">
+        <div><label class="erp-label" for="decision">Moderation decision</label><select id="decision" name="decision" class="erp-select">{% for value, label in moderation_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+        <button type="submit" class="erp-btn erp-btn-primary">Apply to selected</button>
+      </div>
+      {% endif %}
+      {% include "erp/grades/_table.html" %}
+    </form>
+    {% include "erp/partials/pagination.html" %}
+  </section>
+</div>
+{% endblock %}

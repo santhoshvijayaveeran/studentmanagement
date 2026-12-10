@@ -1,0 +1,7 @@
+{% extends "notifications/emails/base.html" %}
+{% block eyebrow %}Announcement{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+{% block content %}
+<p>{{ message|linebreaksbr }}</p>
+{% if sender_name %}<p>Regards,<br>{{ sender_name }}</p>{% endif %}
+{% endblock %}

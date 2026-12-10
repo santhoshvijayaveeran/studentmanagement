@@ -5,11 +5,11 @@
   </span>
   <div class="flex items-center gap-1.5">
     {% if page_obj.has_previous %}
-    <a href="?{% if query %}q={{ query }}&{% endif %}page={{ page_obj.previous_page_number }}" class="px-3 py-1.5 rounded-lg border border-outline-variant/50 text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-colors">Prev</a>
+    <a href="?{% if querystring %}{{ querystring }}&{% elif query %}q={{ query }}&{% endif %}page={{ page_obj.previous_page_number }}" class="px-3 py-1.5 rounded-lg border border-outline-variant/50 text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-colors">Prev</a>
     {% endif %}
     <span class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-primary to-secondary text-on-primary font-label-sm text-label-sm">{{ page_obj.number }}</span>
     {% if page_obj.has_next %}
-    <a href="?{% if query %}q={{ query }}&{% endif %}page={{ page_obj.next_page_number }}" class="px-3 py-1.5 rounded-lg border border-outline-variant/50 text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-colors">Next</a>
+    <a href="?{% if querystring %}{{ querystring }}&{% elif query %}q={{ query }}&{% endif %}page={{ page_obj.next_page_number }}" class="px-3 py-1.5 rounded-lg border border-outline-variant/50 text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low transition-colors">Next</a>
     {% endif %}
   </div>
 </div>

@@ -1,0 +1,28 @@
+{% extends "erp/base.html" %}
+{% block title %}Audit Trail{% endblock %}
+{% block breadcrumb %}Reports / Audit Trail{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div><h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Audit Trail</h1><p class="font-body-md text-body-md text-on-surface-variant">Immutable record of administrative actions.</p></div>
+    <a href="{% url 'erp_reports' %}" class="erp-btn erp-btn-ghost">Back to reports</a>
+  </section>
+
+  <section class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <form method="get" data-autosubmit class="flex flex-col sm:flex-row sm:items-end gap-space-sm">
+      <div class="relative flex-1"><label class="erp-label" for="search">Search</label><input id="search" name="search" value="{{ filters.search }}" class="erp-input" placeholder="Description or action"/></div>
+      <div class="w-full sm:w-52"><label class="erp-label" for="module">Module</label><select id="module" name="module" class="erp-select"><option value="">All Modules</option>{% for module in modules %}<option value="{{ module }}" {% if filters.module == module %}selected{% endif %}>{{ module|title }}</option>{% endfor %}</select></div>
+      <button type="submit" class="erp-btn erp-btn-primary">Apply</button>
+    </form>
+
+    <div class="mt-4 overflow-x-auto rounded-xl border border-outline-variant/20">
+      <table class="erp-table"><thead><tr><th>When</th><th>Actor</th><th>Module</th><th>Action</th><th>Description</th></tr></thead><tbody>
+        {% for log in logs %}
+        <tr><td class="whitespace-nowrap">{{ log.created_at|date:"M d, Y H:i" }}</td><td>{{ log.actor.get_full_name|default:"System" }}</td><td><span class="erp-badge erp-badge-gray">{{ log.module }}</span></td><td>{{ log.action }}</td><td class="font-body-sm">{{ log.description }}</td></tr>
+        {% empty %}<tr><td colspan="5" class="text-center py-8 text-on-surface-variant font-body-sm">No activity recorded.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    {% include "erp/partials/pagination.html" %}
+  </section>
+</div>
+{% endblock %}

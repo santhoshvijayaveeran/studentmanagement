@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Update Profile{% endblock %}
+{% block breadcrumb %}My Profile{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <div class="bg-surface-container-lowest border border-outline-variant/30 rounded-2xl p-space-lg shadow-sm">
+    <h1 class="font-headline-md text-headline-md text-on-surface mb-2">Update Personal Information</h1>
+    <p class="font-body-sm text-body-sm text-on-surface-variant mb-space-lg">You may update your phone number and email only. Academic and identity fields are managed by the Principal.</p>
+    <form method="post" class="flex flex-col gap-space-md">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="flex gap-space-sm mt-2">
+        <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary text-on-primary">Save Changes</button>
+        <a href="{% url 'student_portal' %}" class="px-4 py-2.5 rounded-xl border border-outline-variant/50 text-on-surface">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+{% extends "erp/base.html" %}
+{% block title %}Courses &amp; Curriculum{% endblock %}
+{% block breadcrumb %}Courses{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div>
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase"><span class="w-2 h-2 rounded-full bg-secondary"></span>Academic Affairs • Curriculum</div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Courses &amp; Curriculum</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Manage <span class="font-semibold text-on-surface">{{ stats.total_courses }}</span> courses, {{ stats.total_credits }} credits and {{ stats.open_seats }} open seats.</p>
+    </div>
+    <div class="flex items-center gap-space-sm flex-wrap">
+      <a href="{% url 'erp_course_export' %}?{{ querystring }}" class="erp-btn erp-btn-ghost"><span class="material-symbols-outlined text-lg">file_download</span>Export CSV</a>
+      {% if 'create' in permissions.courses %}<a href="{% url 'erp_course_create' %}" class="erp-btn erp-btn-primary"><span class="material-symbols-outlined text-lg">add</span>Add Course</a>{% endif %}
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-space-sm">
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Total Courses</span><div class="font-display text-headline-md text-on-surface mt-2">{{ stats.total_courses }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Total Credits</span><div class="font-display text-headline-md text-on-surface mt-2">{{ stats.total_credits }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Lab Courses</span><div class="font-display text-headline-md text-on-surface mt-2">{{ stats.lab_courses }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Open Seats</span><div class="font-display text-headline-md text-on-surface mt-2">{{ stats.open_seats }}</div></div>
+  </section>
+
+  <section class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <form method="get" data-autosubmit class="flex flex-col xl:flex-row xl:items-end gap-space-sm">
+      <div class="relative flex-1 min-w-[220px]"><label class="erp-label" for="search">Search</label><div class="relative"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span><input id="search" name="search" value="{{ filters.search }}" class="erp-input pl-9" placeholder="Course code, title or prerequisite"/></div></div>
+      <div class="w-full sm:w-44"><label class="erp-label" for="department">Department</label><select id="department" name="department" class="erp-select"><option value="">All Departments</option>{% for dept in stats.departments %}<option value="{{ dept.code }}" {% if filters.department == dept.code %}selected{% endif %}>{{ dept.name }}</option>{% endfor %}</select></div>
+      <div class="w-full sm:w-36"><label class="erp-label" for="course_type">Type</label><select id="course_type" name="course_type" class="erp-select"><option value="">All Types</option>{% for value, label in stats.course_types %}<option value="{{ value }}" {% if filters.course_type == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="w-full sm:w-36"><label class="erp-label" for="status">Status</label><select id="status" name="status" class="erp-select"><option value="">All Statuses</option>{% for value, label in stats.statuses %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="w-full sm:w-40"><label class="erp-label" for="availability">Availability</label><select id="availability" name="availability" class="erp-select"><option value="">Any</option><option value="open" {% if filters.availability == 'open' %}selected{% endif %}>Open Seats</option><option value="almost_full" {% if filters.availability == 'almost_full' %}selected{% endif %}>Almost Full</option><option value="full" {% if filters.availability == 'full' %}selected{% endif %}>Full</option></select></div>
+      <button type="submit" class="erp-btn erp-btn-primary">Apply</button>
+    </form>
+
+    {% include "erp/courses/_grid.html" %}
+    {% include "erp/partials/pagination.html" %}
+  </section>
+</div>
+{% endblock %}

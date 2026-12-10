@@ -1,0 +1,36 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>{% block title %}Account Access{% endblock %} · {{ institution_name|default:"SANZA Univercity" }}</title>
+{% include "partials/_design_tokens.html" %}
+</head>
+<body class="bg-surface font-body-md text-on-surface antialiased min-h-screen flex items-center justify-center p-4">
+<div class="w-full max-w-md">
+  <div class="flex items-center justify-center gap-space-sm mb-6">
+    <span class="material-symbols-outlined text-3xl text-primary">school</span>
+    <span class="font-title-md text-title-md text-on-surface">Sanza University</span>
+  </div>
+
+  <div class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-xl shadow-primary/10 p-8">
+    <h1 class="font-headline-lg text-headline-lg text-on-surface mb-1">{% block heading %}Account access{% endblock %}</h1>
+    <p class="font-body-md text-body-md text-on-surface-variant mb-6">{% block subheading %}{% endblock %}</p>
+
+    {% if messages %}
+    <div class="flex flex-col gap-space-sm mb-5">
+      {% for message in messages %}
+      <div class="px-4 py-3 rounded-xl border font-body-sm text-body-sm {% if message.tags == 'error' %}bg-error-container text-on-error-container border-error/20{% else %}bg-success-container text-on-success-container border-success/20{% endif %}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    {% block content %}{% endblock %}
+  </div>
+
+  <p class="text-center font-body-sm text-body-sm text-on-surface-variant mt-6">
+    <a href="{% url 'login' %}" class="text-primary font-semibold hover:underline">Back to sign in</a>
+  </p>
+</div>
+</body>
+</html>

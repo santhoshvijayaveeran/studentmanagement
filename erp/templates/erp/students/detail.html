@@ -1,0 +1,65 @@
+{% extends "erp/base.html" %}
+{% block title %}{{ student.name }}{% endblock %}
+{% block breadcrumb %}Students / {{ student.roll_number }}{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div class="flex items-center gap-3">
+      <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary to-secondary text-on-primary flex items-center justify-center font-display text-xl">{{ student.name|slice:":1"|upper }}</div>
+      <div>
+        <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">{{ student.name }}</h1>
+        <p class="font-body-sm text-body-sm text-on-surface-variant">{{ student.roll_number }} · {{ student.get_department_display }} · {{ student.program|default:student.degree|default:"—" }}</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2 flex-wrap">
+      <a href="{% url 'erp_students' %}" class="erp-btn erp-btn-ghost">Back</a>
+      <a href="{% url 'erp_student_transcript' student.id %}" class="erp-btn erp-btn-ghost"><span class="material-symbols-outlined text-lg">description</span>Transcript</a>
+      {% if 'update' in permissions.students %}<a href="{% url 'erp_student_edit' student.id %}" class="erp-btn erp-btn-primary"><span class="material-symbols-outlined text-lg">edit</span>Edit</a>{% endif %}
+      {% if 'delete' in permissions.students %}
+      <form method="post" action="{% url 'erp_student_archive' student.id %}" data-confirm="Archive {{ student.name }}? The record is soft deleted.">{% csrf_token %}<button type="submit" class="erp-btn erp-btn-ghost text-error">Archive</button></form>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-space-sm">
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Cumulative GPA</span><div class="font-display text-headline-md text-on-surface mt-2">{{ student.transcript.cumulative_gpa|default:"0.00"|floatformat:2 }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Attendance</span><div class="font-display text-headline-md text-on-surface mt-2">{{ attendance_summary.percentage }}%</div><span class="font-label-sm text-label-sm text-on-surface-variant">{{ attendance_summary.present }}/{{ attendance_summary.total }} sessions</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Fees Balance</span><div class="font-display text-headline-md text-on-surface mt-2">${{ fee_summary.balance|floatformat:0 }}</div><span class="font-label-sm text-label-sm text-on-surface-variant">Billed ${{ fee_summary.billed|floatformat:0 }} · Paid ${{ fee_summary.paid|floatformat:0 }}</span></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Standing</span><div class="mt-3"><span class="erp-badge erp-badge-blue">{{ student.get_status_display }}</span></div><span class="font-label-sm text-label-sm text-on-surface-variant">Year {{ student.current_year }} · Term {{ student.current_term }}</span></div>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-space-md">
+    <div class="xl:col-span-2 p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+      <h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Enrolled Courses</h2>
+      <div class="overflow-x-auto rounded-xl border border-outline-variant/20">
+        <table class="erp-table"><thead><tr><th>Course</th><th>Instructor</th><th>Credits</th><th>Grade</th><th>Score</th></tr></thead><tbody>
+          {% for enrollment in enrollments %}
+          <tr><td><p class="font-label-md text-label-md font-semibold">{{ enrollment.course.code }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ enrollment.course.name }}</p></td><td>{{ enrollment.course.instructor.user.get_full_name|default:"—" }}</td><td>{{ enrollment.course.credits }}</td><td>{% if enrollment.grade %}<span class="erp-badge erp-badge-blue">{{ enrollment.grade.grade }}</span>{% else %}<span class="erp-badge erp-badge-gray">Pending</span>{% endif %}</td><td>{% if enrollment.grade %}{{ enrollment.grade.percentage|floatformat:1 }}%{% else %}—{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="5" class="text-center py-6 text-on-surface-variant">No active enrollments.</td></tr>{% endfor %}
+        </tbody></table>
+      </div>
+    </div>
+    <div class="flex flex-col gap-space-md">
+      <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+        <h2 class="font-title-lg text-title-lg text-on-surface mb-3">Guardian &amp; Contact</h2>
+        <dl class="flex flex-col gap-2 font-body-sm text-body-sm">
+          <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Email</dt><dd class="text-right">{{ student.email }}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Phone</dt><dd class="text-right">{{ student.phone }}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Guardian</dt><dd class="text-right">{{ student.guardian_name|default:"—" }}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Guardian phone</dt><dd class="text-right">{{ student.guardian_phone|default:"—" }}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Advisor</dt><dd class="text-right">{{ student.advisor.user.get_full_name|default:"Unassigned" }}</dd></div>
+          <div class="flex justify-between gap-2"><dt class="text-on-surface-variant">Date of birth</dt><dd class="text-right">{{ student.date_of_birth }}</dd></div>
+        </dl>
+      </div>
+      <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+        <div class="flex items-center justify-between mb-3"><h2 class="font-title-lg text-title-lg text-on-surface">Invoices</h2><span class="erp-badge erp-badge-gray">{{ fee_summary.invoices }}</span></div>
+        <div class="flex flex-col gap-2">
+          {% for fee in fees %}
+          <a href="{% url 'erp_invoice_detail' fee.id %}" class="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface-container-low hover:bg-surface-container"><div class="min-w-0"><p class="font-label-md text-label-md font-semibold truncate">{{ fee.invoice_number }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ fee.get_fee_type_display }} · {{ fee.due_date }}</p></div><span class="erp-badge {% if fee.payment_status == 'paid' %}erp-badge-green{% elif fee.payment_status == 'waived' %}erp-badge-blue{% else %}erp-badge-red{% endif %}">{{ fee.get_payment_status_display }}</span></a>
+          {% empty %}<p class="font-body-sm text-on-surface-variant">No invoices.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

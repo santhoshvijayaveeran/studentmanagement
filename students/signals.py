@@ -1,95 +1,51 @@
 """
-Django signals for automatic notification triggers
+Django signals for automatic notification triggers.
+
+Signals are intentionally thin.  Every notification is created through
+``notifications.events`` so that wording, preferences, delivery logging,
+deduplication and retries behave consistently.  The legacy
+``students.email_service`` module is no longer called from here.
 """
+
+from __future__ import annotations
+
+import logging
+
 from django.db.models.signals import post_save
 from django.dispatch import receiver
-from django.utils import timezone
-from datetime import timedelta
-import logging
 
 logger = logging.getLogger(__name__)
 
 
-@receiver(post_save, sender='students.Grade')
-def notify_grade_released(sender, instance, created, **kwargs):
-    """Send notification when a grade is released."""
-    from .email_service import send_grade_released_email
-    
-    if instance.released:
-        try:
-            send_grade_released_email(instance)
-        except Exception as e:
-            logger.error(f"Error in grade release signal: {str(e)}")
-
-
-@receiver(post_save, sender='students.Fee')
-def check_fee_due(sender, instance, created, **kwargs):
-    """Send notification for fees due soon or overdue."""
-    from .email_service import send_fee_due_email, send_fee_overdue_email
-    from .models import Notification
-    
-    try:
-        today = timezone.now().date()
-        
-        # Check if overdue
-        if instance.due_date < today and instance.status != 'paid':
-            # Only send if we haven't sent an overdue notification recently
-            recent_overdue = Notification.objects.filter(
-                related_fee=instance,
-                notification_type='fee_overdue',
-                created_at__gte=timezone.now() - timedelta(days=7)
-            ).exists()
-            if not recent_overdue:
-                send_fee_overdue_email(instance)
-        
-        # Check if due soon
-        elif instance.due_date <= today + timedelta(days=7) and instance.status != 'paid':
-            # Only send if we haven't sent a due notification recently
-            recent_due = Notification.objects.filter(
-                related_fee=instance,
-                notification_type='fee_due',
-                created_at__gte=timezone.now() - timedelta(days=1)
-            ).exists()
-            if not recent_due:
-                send_fee_due_email(instance)
-                
-    except Exception as e:
-        logger.error(f"Error in fee check signal: {str(e)}")
+# Grade and Fee notifications are handled centrally by
+# ``notifications.signals`` so that every event flows through the same
+# notification service.  Do not register duplicate handlers here.
 
 
 @receiver(post_save, sender='students.Enrollment')
 def notify_enrollment_confirmed(sender, instance, created, **kwargs):
-    """Send notification when enrollment is confirmed."""
-    from .email_service import send_enrollment_confirmed_email
-    
-    if created:
-        try:
-            send_enrollment_confirmed_email(instance)
-        except Exception as e:
-            logger.error(f"Error in enrollment signal: {str(e)}")
+    """Send a notification when an enrollment is created."""
+    if not created:
+        return
+    from notifications import events
+
+    try:
+        events.enrollment_confirmed(instance)
+    except Exception:
+        logger.exception('Error in enrollment notification signal')
 
 
 @receiver(post_save, sender='students.Transcript')
 def check_academic_standing(sender, instance, created, update_fields, **kwargs):
-    """Send notification for academic standing changes."""
-    from .email_service import send_academic_warning_email
-    from .models import Notification
-    
+    """Notify students whose academic standing needs attention."""
+    if instance.academic_standing not in ('Satisfactory', 'Probation'):
+        return
+    from notifications import events
+
     try:
-        # Check if standing changed to warning level
-        if instance.academic_standing in ['Satisfactory', 'Probation']:
-            # Only send if we haven't sent recently
-            recent_warning = Notification.objects.filter(
-                related_grade__isnull=True,  # ID trick to find transcript notifications
-                notification_type='academic_warning',
-                recipient=instance.student.user,
-                created_at__gte=timezone.now() - timedelta(days=30)
-            ).exists()
-            if not recent_warning:
-                send_academic_warning_email(instance)
-                
-    except Exception as e:
-        logger.error(f"Error in transcript signal: {str(e)}")
+        events.academic_warning(instance)
+    except Exception:
+        logger.exception('Error in transcript notification signal')
 
 
 def setup_signals():

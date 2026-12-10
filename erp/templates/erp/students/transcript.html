@@ -1,0 +1,31 @@
+{% extends "erp/base.html" %}
+{% block title %}Transcript · {{ student.name }}{% endblock %}
+{% block breadcrumb %}Students / {{ student.roll_number }} / Transcript{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Official Transcript</h1>
+      <p class="font-body-sm text-body-sm text-on-surface-variant">{{ student.name }} · {{ student.roll_number }} · {{ student.get_department_display }}</p>
+    </div>
+    <div class="flex items-center gap-2"><a href="{% url 'erp_student_detail' student.id %}" class="erp-btn erp-btn-ghost">Back to dossier</a></div>
+  </section>
+
+  <section class="grid grid-cols-2 lg:grid-cols-4 gap-space-sm">
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Cumulative GPA</span><div class="font-display text-headline-md text-on-surface mt-2">{{ transcript.cumulative_gpa|default:"0"|floatformat:2 }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Credits Completed</span><div class="font-display text-headline-md text-on-surface mt-2">{{ transcript.total_credits_completed|default:"0" }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Credits Attempted</span><div class="font-display text-headline-md text-on-surface mt-2">{{ transcript.total_credits_attempted|default:"0" }}</div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><span class="font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">Academic Standing</span><div class="mt-3"><span class="erp-badge erp-badge-green">{{ transcript.academic_standing|default:"Good" }}</span></div></div>
+  </section>
+
+  <section class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <div class="overflow-x-auto rounded-xl border border-outline-variant/20">
+      <table class="erp-table"><thead><tr><th>Course</th><th>Semester</th><th>Assignment</th><th>Midterm</th><th>Lab</th><th>Final</th><th>Total</th><th>Grade</th><th>Released</th></tr></thead><tbody>
+        {% for grade in grades %}
+        <tr><td><p class="font-label-md text-label-md font-semibold">{{ grade.enrollment.course.code }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ grade.enrollment.course.name }}</p></td><td>{{ grade.enrollment.course.semester }}</td><td>{{ grade.assignment_marks|floatformat:1 }}</td><td>{{ grade.midterm_marks|floatformat:1 }}</td><td>{{ grade.lab_marks|floatformat:1 }}</td><td>{{ grade.final_marks|floatformat:1 }}</td><td>{{ grade.total_marks }}</td><td><span class="erp-badge erp-badge-blue">{{ grade.grade }}</span></td><td>{% if grade.released %}<span class="erp-badge erp-badge-green">Published</span>{% else %}<span class="erp-badge erp-badge-gray">Pending</span>{% endif %}</td></tr>
+        {% empty %}<tr><td colspan="9" class="text-center py-6 text-on-surface-variant">No grades recorded.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,6 @@
+<div class="flex flex-col gap-1">
+  <label class="erp-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %}<span class="text-error">*</span>{% endif %}</label>
+  {{ field }}
+  {% if field.help_text %}<span class="font-label-sm text-label-sm text-on-surface-variant">{{ field.help_text }}</span>{% endif %}
+  {% for error in field.errors %}<span class="font-label-sm text-label-sm text-error">{{ error }}</span>{% endfor %}
+</div>

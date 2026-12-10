@@ -1,0 +1,7 @@
+{% extends "notifications/emails/base.html" %}
+{% block eyebrow %}Leave Request{% endblock %}
+{% block heading %}Leave request update{% endblock %}
+{% block content %}
+<p>{{ message|linebreaksbr }}</p>
+<p>You can review the full request details in the leave section of the portal.</p>
+{% endblock %}

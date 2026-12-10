@@ -1,0 +1,49 @@
+{% extends "erp/base.html" %}
+{% block title %}Batch Grade Entry{% endblock %}
+{% block breadcrumb %}Grades / Batch Entry{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div><h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Batch Grade Entry</h1><p class="font-body-sm text-body-sm text-on-surface-variant">Component marks: assignment /20 · midterm /30 · lab /20 · final /30.</p></div>
+    <a href="{% url 'erp_grades' %}" class="erp-btn erp-btn-ghost">Back</a>
+  </section>
+
+  <section class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <form method="get" class="flex flex-col sm:flex-row sm:items-end gap-space-sm">
+      <div class="flex-1"><label class="erp-label" for="courseSelect">Course</label><select id="courseSelect" name="course" class="erp-select">{% for item in courses %}<option value="{{ item.id }}" {% if course and course.id == item.id %}selected{% endif %}>{{ item.code }} · {{ item.name }}</option>{% endfor %}</select></div>
+      <button type="submit" class="erp-btn erp-btn-primary">Load roster</button>
+    </form>
+  </section>
+
+  {% if course %}
+  <form method="post" class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm">
+    {% csrf_token %}
+    <input type="hidden" name="course" value="{{ course.id }}"/>
+    <div class="overflow-x-auto rounded-xl border border-outline-variant/20">
+      <table class="erp-table"><thead><tr><th>Student</th><th>Roll No.</th><th>Assignment</th><th>Midterm</th><th>Lab</th><th>Final</th></tr></thead><tbody>
+        {% for enrollment in enrollments %}
+        <tr>
+          <td class="font-label-md font-semibold">{{ enrollment.student.name }}</td>
+          <td>{{ enrollment.student.roll_number }}</td>
+          <td><input type="number" step="0.5" min="0" max="20" name="e{{ enrollment.id }}_assignment" value="{{ enrollment.grade.assignment_marks|default:0|floatformat:1 }}" class="erp-input w-24"/></td>
+          <td><input type="number" step="0.5" min="0" max="30" name="e{{ enrollment.id }}_midterm" value="{{ enrollment.grade.midterm_marks|default:0|floatformat:1 }}" class="erp-input w-24"/></td>
+          <td><input type="number" step="0.5" min="0" max="20" name="e{{ enrollment.id }}_lab" value="{{ enrollment.grade.lab_marks|default:0|floatformat:1 }}" class="erp-input w-24"/></td>
+          <td><input type="number" step="0.5" min="0" max="30" name="e{{ enrollment.id }}_final" value="{{ enrollment.grade.final_marks|default:0|floatformat:1 }}" class="erp-input w-24"/></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center py-8 text-on-surface-variant">No enrolled students in this course.</td></tr>
+        {% endfor %}
+      </tbody></table>
+    </div>
+    {% if enrollments %}
+    <div class="flex items-center justify-end gap-2 pt-4 border-t border-outline-variant/20 mt-4">
+      <a href="{% url 'erp_grades' %}" class="erp-btn erp-btn-ghost">Cancel</a>
+      <button type="submit" class="erp-btn erp-btn-primary">Save all grades</button>
+    </div>
+    {% endif %}
+  </form>
+  {% else %}
+  <section class="p-10 rounded-2xl bg-surface-container-lowest shadow-sm text-center text-on-surface-variant font-body-sm">Choose a course above to load its roster and enter marks.</section>
+  {% endif %}
+</div>
+{% endblock %}

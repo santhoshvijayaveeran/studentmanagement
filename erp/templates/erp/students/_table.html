@@ -1,0 +1,32 @@
+<div class="mt-4 overflow-x-auto rounded-xl border border-outline-variant/20">
+  <table class="erp-table">
+    <thead><tr><th class="w-10"><input id="selectAll" type="checkbox" class="w-4 h-4 rounded border-outline-variant text-primary"/></th><th>Student &amp; Matric No.</th><th>Dept &amp; Degree</th><th>Year / Term</th><th>Cumulative GPA</th><th>Attendance</th><th>Tuition Status</th><th>Standing</th><th class="text-right">Actions</th></tr></thead>
+    <tbody>
+      {% for student in students %}
+      <tr>
+        <td><input type="checkbox" name="ids" value="{{ student.id }}" class="w-4 h-4 rounded border-outline-variant text-primary"/></td>
+        <td>
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[11px] font-bold">{{ student.name|slice:":1"|upper }}</div>
+            <div class="min-w-0"><a href="{% url 'erp_student_detail' student.id %}" class="font-label-lg text-label-lg font-semibold text-on-surface hover:text-primary">{{ student.name }}</a><p class="font-label-sm text-label-sm text-on-surface-variant">{{ student.roll_number }}</p></div>
+          </div>
+        </td>
+        <td><p class="font-label-md text-label-md">{{ student.get_department_display }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ student.program|default:student.degree|default:"—" }}</p></td>
+        <td><p class="font-label-md text-label-md">Year {{ student.current_year }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">Term {{ student.current_term }}</p></td>
+        <td><span class="font-label-lg text-label-lg font-semibold">{{ student.cached_gpa|floatformat:2 }}</span></td>
+        <td><span class="font-label-md text-label-md">{{ student.cached_attendance|floatformat:1 }}%</span></td>
+        <td><span class="erp-badge {% if student.cached_fee_status == 'Cleared (100%)' %}erp-badge-green{% elif student.cached_fee_status == 'Pending' %}erp-badge-red{% else %}erp-badge-blue{% endif %}">{{ student.cached_fee_status }}</span></td>
+        <td><span class="erp-badge {% if student.status == 'active' %}erp-badge-green{% elif student.status == 'warning' or student.status == 'probation' %}erp-badge-red{% else %}erp-badge-gray{% endif %}">{{ student.get_status_display }}</span></td>
+        <td class="text-right">
+          <div class="flex items-center justify-end gap-1">
+            <a href="{% url 'erp_student_detail' student.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2" title="View dossier">View</a>
+            {% if 'update' in permissions.students %}<a href="{% url 'erp_student_edit' student.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2" title="Edit">Edit</a>{% endif %}
+          </div>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="9" class="text-center py-8 text-on-surface-variant font-body-sm">No students match these filters.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

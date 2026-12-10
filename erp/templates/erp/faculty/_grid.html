@@ -1,0 +1,33 @@
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-space-md mt-4">
+  {% for member in faculty_members %}
+  <div class="p-4 rounded-xl bg-surface-container-low border border-outline-variant/20 flex flex-col gap-3">
+    <div class="flex items-start justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-secondary text-on-primary flex items-center justify-center font-label-lg text-label-lg">{{ member.user.get_full_name|slice:":1"|upper }}</div>
+        <div class="min-w-0">
+          <a href="{% url 'erp_faculty_workload' member.id %}" class="font-title-md text-title-md font-semibold text-on-surface hover:text-primary truncate block">{{ member.user.get_full_name }}</a>
+          <p class="font-label-sm text-label-sm text-on-surface-variant">{{ member.get_designation_display }}</p>
+        </div>
+      </div>
+      <span class="erp-badge {% if member.status == 'active' %}erp-badge-green{% elif member.status == 'in_lecture' %}erp-badge-blue{% else %}erp-badge-gray{% endif %}">{{ member.get_status_display }}</span>
+    </div>
+    <div class="flex flex-col gap-1 font-label-sm text-label-sm text-on-surface-variant">
+      <span>{{ member.get_department_display }}</span>
+      <span>{{ member.specialization|default:"General faculty" }}</span>
+      <span>Office {{ member.office_location|default:"TBA" }} · {{ member.office_hours|default:"Hours TBA" }}</span>
+    </div>
+    <div class="flex items-center justify-between pt-2 border-t border-outline-variant/20">
+      <div class="flex items-center gap-2">
+        <span class="erp-badge erp-badge-gray">{{ member.get_employment_type_display }}</span>
+        <span class="erp-badge erp-badge-blue">{{ member.weekly_load_hours|floatformat:1 }}h load</span>
+      </div>
+      <div class="flex items-center gap-1">
+        <a href="{% url 'erp_faculty_workload' member.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2">Workload</a>
+        {% if 'update' in permissions.faculty_members %}<a href="{% url 'erp_faculty_edit' member.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2">Edit</a>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-span-full text-center py-10 text-on-surface-variant font-body-sm">No faculty members match these filters.</div>
+  {% endfor %}
+</div>

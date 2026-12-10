@@ -1,20 +1,26 @@
 from django.shortcuts import render, redirect, get_object_or_404
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.core.paginator import Paginator
 from django.contrib import messages
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods
-from django.http import HttpResponseForbidden, HttpResponse
+from django.http import HttpResponseForbidden, HttpResponse, HttpResponseNotAllowed
 from django.utils import timezone
+from django.utils.dateparse import parse_date
+from django.urls import reverse
 from functools import wraps
+from django.core.exceptions import PermissionDenied
 
-from .models import Student, User, Faculty, Department, Course, Enrollment, Attendance, Grade, Fee, Transcript, DegreeAudit, FacultyReport, Notification, Book, BookInstance, BorrowRecord, Classroom, TimetableSlot, Exam, LeaveRequest
+from .models import Student, User, Faculty, Department, Course, Enrollment, Attendance, StaffAttendance, Grade, Fee, Transcript, DegreeAudit, FacultyReport, Notification, Book, BookInstance, BorrowRecord, Classroom, TimetableSlot, Exam, LeaveRequest
 from .pdf_generator import generate_transcript_pdf, generate_faculty_report_pdf
 from .forms import (
-    StudentForm, UserLoginForm, UserSignupForm, FacultyForm,
-    DepartmentForm, CourseForm, EnrollmentForm, AttendanceForm, GradeForm, FeeForm, TranscriptForm, DegreeAuditForm
+    StudentForm, StudentPersonalForm, UserLoginForm, UserSignupForm, FacultyForm,
+    DepartmentForm, CourseForm, EnrollmentForm, AttendanceForm, AttendanceBatchForm,
+    StaffAttendanceForm, GradeForm, FeeForm, TranscriptForm, DegreeAuditForm
 )
+from .permissions import is_student, is_staff, is_principal, can_view_student, can_manage_course
+from .decorators import role_required, http_method_required
 
 
 # ==================== AUTHENTICATION VIEWS ====================
@@ -34,10 +40,10 @@ def user_login(request):
         login(request, user)
         messages.success(request, f'Welcome back, {user.get_full_name() or user.username}!')
         
-        # Redirect based on role
-        if user.is_staff or user.is_superuser:
+        # Redirect based on centralized role
+        if is_principal(user):
             return redirect('admin_dashboard')
-        elif user.is_faculty():
+        elif is_staff(user):
             return redirect('faculty_dashboard')
         else:
             return redirect('student_portal')
@@ -69,12 +75,23 @@ def user_signup(request):
     form = UserSignupForm(request.POST or None)
     if form.is_valid():
         user = form.save()
-        login(request, user)
-        messages.success(request, f'Account created successfully! Welcome, {user.get_full_name()}!')
-        
-        # Create Student or Faculty profile
+
+        try:
+            from notifications.events import new_registration_for_principal, welcome_user
+
+            welcome_user(user)
+            new_registration_for_principal(user)
+        except Exception:
+            # Notification failures must never block account creation.
+            pass
+
         role = form.cleaned_data.get('role', 'student')
         if role == 'student':
+            login(request, user)
+            messages.success(
+                request,
+                f'Account created successfully! Welcome, {user.get_full_name()}!',
+            )
             Student.objects.create(
                 user=user,
                 name=f"{user.first_name} {user.last_name}",
@@ -86,9 +103,14 @@ def user_signup(request):
                 enrollment_year=2024
             )
             return redirect('student_portal')
-        else:
-            # Faculty signup - redirect to complete faculty profile
-            return redirect('faculty_profile_setup')
+
+        # Faculty signup requires principal approval before first login.
+        messages.info(
+            request,
+            'Your staff account was created and is awaiting principal approval. '
+            'You will receive an email once it has been reviewed.',
+        )
+        return redirect('login')
     
     return render(request, 'students/register.html', {'form': form})
 
@@ -96,36 +118,18 @@ def user_signup(request):
 # ==================== ROLE-BASED ACCESS DECORATORS ====================
 
 def admin_only(func):
-    """Decorator to restrict view access to admin users only."""
-    @wraps(func)
-    def wrapper(request, *args, **kwargs):
-        if not request.user.is_authenticated or not (request.user.is_staff or request.user.is_superuser):
-            messages.error(request, 'You do not have permission to access this page.')
-            return redirect('login')
-        return func(request, *args, **kwargs)
-    return wrapper
+    """Backward-compatible principal-only decorator."""
+    return role_required('principal')(func)
 
 
 def faculty_only(func):
-    """Decorator to restrict view access to faculty users only."""
-    @wraps(func)
-    def wrapper(request, *args, **kwargs):
-        if not request.user.is_authenticated or not request.user.is_faculty():
-            messages.error(request, 'You do not have permission to access this page.')
-            return redirect('login')
-        return func(request, *args, **kwargs)
-    return wrapper
+    """Backward-compatible staff-only decorator."""
+    return role_required('staff')(func)
 
 
 def student_only(func):
-    """Decorator to restrict view access to student users only."""
-    @wraps(func)
-    def wrapper(request, *args, **kwargs):
-        if not request.user.is_authenticated or not request.user.is_student():
-            messages.error(request, 'You do not have permission to access this page.')
-            return redirect('login')
-        return func(request, *args, **kwargs)
-    return wrapper
+    """Backward-compatible student-only decorator."""
+    return role_required('student')(func)
 
 
 # ==================== DASHBOARD VIEWS ====================
@@ -135,12 +139,13 @@ def dashboard(request):
     """
     Universal dashboard that redirects to role-specific dashboard.
     """
-    if request.user.is_staff or request.user.is_superuser:
+    if is_principal(request.user):
         return redirect('admin_dashboard')
-    elif request.user.is_faculty():
+    if request.user.is_faculty():
         return redirect('faculty_dashboard')
-    else:
-        return redirect('student_portal')
+    if is_staff(request.user):
+        return redirect('faculty_dashboard')
+    return redirect('student_portal')
 
 
 @admin_only
@@ -225,6 +230,16 @@ def faculty_dashboard(request):
     # Average performance in faculty's courses
     grades_in_courses = Grade.objects.filter(enrollment__course_id__in=course_ids)
     avg_percentage = sum(g.percentage for g in grades_in_courses) / grades_in_courses.count() if grades_in_courses.count() > 0 else 0
+
+    # Staff attendance for the logged-in staff member
+    today = timezone.localdate()
+    staff_today_attendance = StaffAttendance.objects.filter(user=request.user, date=today).first()
+    month_attendance = StaffAttendance.objects.filter(
+        user=request.user, date__year=today.year, date__month=today.month
+    )
+    month_total = month_attendance.count()
+    month_present = month_attendance.filter(status__in=('present', 'late')).count()
+    staff_month_percentage = round((month_present / month_total) * 100, 1) if month_total else 0
     
     context = {
         'faculty': faculty,
@@ -235,11 +250,14 @@ def faculty_dashboard(request):
         'recent_enrollments': recent_enrollments,
         'recent_grades': recent_grades,
         'courses': courses[:5],  # Show latest 5 courses
+        'staff_today_attendance': staff_today_attendance,
+        'staff_month_percentage': staff_month_percentage,
     }
     return render(request, 'students/faculty_dashboard.html', context)
 
 
 @login_required(login_url='login')
+@student_only
 def student_portal(request):
     """
     Student portal/dashboard with enrollment, grades, and fee information.
@@ -283,13 +301,11 @@ def student_portal(request):
     # Calculate average grade percentage
     avg_percentage = sum(g.percentage for g in grades) / len(grades) if len(grades) > 0 else 0
     
-    # Attendance percentage (calculate based on attendance records)
+    # Attendance percentage (present + late count as attended)
     if student and enrollments:
         enrollment_ids = enrollments.values_list('id', flat=True)
         attendance_records = Attendance.objects.filter(enrollment_id__in=enrollment_ids)
-        total_attendance = attendance_records.count()
-        present_count = attendance_records.filter(status='present').count()
-        attendance_percentage = (present_count / total_attendance * 100) if total_attendance > 0 else 0
+        attendance_percentage = _student_attendance_percentage(attendance_records)
     else:
         attendance_percentage = 0
     
@@ -311,13 +327,12 @@ def student_portal(request):
     return render(request, 'students/student_portal.html', context)
 
 
+@login_required(login_url='login')
+@role_required('staff')
 def faculty_profile_setup(request):
     """
     Setup faculty profile after registration.
     """
-    if not request.user.is_authenticated or not request.user.is_faculty():
-        return redirect('login')
-    
     try:
         faculty = request.user.faculty_profile
         return redirect('faculty_dashboard')
@@ -335,10 +350,51 @@ def faculty_profile_setup(request):
     return render(request, 'students/faculty_profile_setup.html', {'form': form})
 
 
+@role_required('principal')
+def pending_approvals(request):
+    """Review staff accounts created through self-registration."""
+    pending = User.objects.filter(approval_status='pending').order_by('-date_joined')
+    return render(request, 'students/pending_approvals.html', {'pending_users': pending})
+
+
+@role_required('principal')
+@require_http_methods(['POST'])
+def approve_user(request, user_id):
+    user = get_object_or_404(User, pk=user_id, approval_status='pending')
+    user.approval_status = 'approved'
+    user.is_active = True
+    user.save(update_fields=['approval_status', 'is_active'])
+    try:
+        from notifications.events import account_status
+
+        account_status(user, True)
+    except Exception:
+        messages.warning(request, 'Account approved, but the notification could not be sent.')
+    messages.success(request, f'{user.get_full_name() or user.username} has been approved.')
+    return redirect('pending_approvals')
+
+
+@role_required('principal')
+@require_http_methods(['POST'])
+def reject_user(request, user_id):
+    user = get_object_or_404(User, pk=user_id, approval_status='pending')
+    reason = request.POST.get('reason', '').strip()
+    user.approval_status = 'rejected'
+    user.is_active = False
+    user.save(update_fields=['approval_status', 'is_active'])
+    try:
+        from notifications.events import account_status
+
+        account_status(user, False, reason=reason)
+    except Exception:
+        messages.warning(request, 'Account rejected, but the notification could not be sent.')
+    messages.success(request, f'{user.get_full_name() or user.username} has been rejected.')
+    return redirect('pending_approvals')
+
+
 # ==================== STUDENT MANAGEMENT VIEWS ====================
 
-@login_required(login_url='login')
-@admin_only
+@role_required('principal', 'staff')
 def student_list(request):
     """
     Display a paginated list of all students.
@@ -346,12 +402,23 @@ def student_list(request):
     Admin only.
     """
     q = request.GET.get('q', '')
-    if q:
-        students = Student.objects.filter(
-            Q(name__icontains=q) | Q(roll_number__icontains=q)
-        ).order_by('-created_at')
+    if is_principal(request.user):
+        students = Student.objects.all()
+    elif is_staff(request.user):
+        try:
+            students = Student.objects.filter(
+                enrollments__course__instructor=request.user.faculty_profile
+            ).distinct()
+        except Faculty.DoesNotExist:
+            students = Student.objects.none()
     else:
-        students = Student.objects.all().order_by('-created_at')
+        students = Student.objects.none()
+
+    if q:
+        students = students.filter(
+            Q(name__icontains=q) | Q(roll_number__icontains=q)
+        )
+    students = students.order_by('-created_at')
     
     page = Paginator(students, 8).get_page(request.GET.get('page'))
     
@@ -470,14 +537,24 @@ def department_delete(request, dept_id):
 
 @login_required(login_url='login')
 def course_list(request):
-    """List all courses with optional filtering."""
-    courses = Course.objects.all()
-    
-    # Filter by department if specified
+    """List courses visible to the current role."""
+    if is_principal(request.user):
+        courses = Course.objects.all()
+    elif is_staff(request.user):
+        try:
+            courses = Course.objects.filter(instructor=request.user.faculty_profile)
+        except Faculty.DoesNotExist:
+            courses = Course.objects.none()
+    else:
+        try:
+            courses = Course.objects.filter(enrollments__student=request.user.student_profile).distinct()
+        except Student.DoesNotExist:
+            courses = Course.objects.none()
+
     dept = request.GET.get('dept')
     if dept:
         courses = courses.filter(department__code=dept)
-    
+
     # Paginate
     page = Paginator(courses, 10).get_page(request.GET.get('page'))
     departments = Department.objects.all()
@@ -589,57 +666,389 @@ def enrollment_delete(request, enroll_id):
 
 # ==================== ATTENDANCE MANAGEMENT ====================
 
+def _student_attendance_percentage(queryset):
+    """Return attendance percentage, counting present and late as attended."""
+    total = queryset.count()
+    if not total:
+        return 0
+    attended = queryset.filter(status__in=('present', 'late')).count()
+    return round((attended / total) * 100, 1)
+
+
 @login_required(login_url='login')
 def attendance_list(request):
-    """List attendance records."""
-    if request.user.is_admin():
-        attendance = Attendance.objects.all()
-    elif request.user.is_faculty():
-        # Faculty can see attendance for their courses
-        attendance = Attendance.objects.filter(enrollment__course__instructor=request.user.faculty_profile)
+    """List student attendance records with filters and student summaries."""
+    user = request.user
+    attendance = Attendance.objects.select_related(
+        'enrollment__student', 'enrollment__course', 'recorded_by__user'
+    )
+
+    if is_principal(user):
+        pass
+    elif is_staff(user):
+        faculty = getattr(user, 'faculty_profile', None)
+        attendance = attendance.filter(
+            enrollment__course__instructor=faculty
+        ) if faculty else attendance.none()
+    elif hasattr(user, 'student_profile'):
+        attendance = attendance.filter(enrollment__student=user.student_profile)
     else:
-        # Students can see their own attendance
-        if hasattr(request.user, 'student_profile'):
-            attendance = Attendance.objects.filter(enrollment__student=request.user.student_profile)
-        else:
-            attendance = Attendance.objects.none()
-    
-    page = Paginator(attendance.order_by('-date'), 20).get_page(request.GET.get('page'))
-    context = {'attendance': page}
+        attendance = attendance.none()
+
+    # Filter choices scoped to the user's role
+    if is_principal(user):
+        courses = Course.objects.all()
+    elif is_staff(user):
+        faculty = getattr(user, 'faculty_profile', None)
+        courses = Course.objects.filter(instructor=faculty) if faculty else Course.objects.none()
+    elif hasattr(user, 'student_profile'):
+        courses = Course.objects.filter(enrollments__student=user.student_profile).distinct()
+    else:
+        courses = Course.objects.none()
+
+    selected_course = request.GET.get('course', '').strip()
+    selected_date = parse_date(request.GET.get('date', '').strip()) if request.GET.get('date') else None
+    selected_status = request.GET.get('status', '').strip()
+    valid_statuses = dict(Attendance.ATTENDANCE_CHOICES)
+
+    if selected_course.isdigit():
+        attendance = attendance.filter(enrollment__course_id=selected_course)
+    if selected_date:
+        attendance = attendance.filter(date=selected_date)
+    if selected_status in valid_statuses:
+        attendance = attendance.filter(status=selected_status)
+
+    course_summary = []
+    if hasattr(user, 'student_profile'):
+        summary = Attendance.objects.filter(
+            enrollment__student=user.student_profile
+        ).values(
+            'enrollment__course__code', 'enrollment__course__name'
+        ).annotate(
+            total=Count('id'),
+            attended=Count('id', filter=Q(status__in=('present', 'late'))),
+        ).order_by('enrollment__course__code')
+
+        for row in summary:
+            row['percentage'] = round((row['attended'] / row['total']) * 100, 1) if row['total'] else 0
+            course_summary.append(row)
+
+    page = Paginator(attendance.order_by('-date', 'enrollment__student__name'), 20).get_page(request.GET.get('page'))
+    filter_params = request.GET.copy()
+    filter_params.pop('page', None)
+    context = {
+        'attendance': page,
+        'courses': courses.order_by('code'),
+        'course_summary': course_summary,
+        'status_choices': Attendance.ATTENDANCE_CHOICES,
+        'selected_course': selected_course,
+        'selected_date': selected_date,
+        'selected_status': selected_status,
+        'querystring': filter_params.urlencode(),
+    }
     return render(request, 'students/attendance_list.html', context)
 
 
-@login_required(login_url='login')
-@faculty_only
+@role_required('staff', 'principal')
 def attendance_record(request):
-    """Record attendance for a course."""
-    form = AttendanceForm(request.POST or None)
+    """Backward-compatible entry point for recording attendance."""
+    return redirect('attendance_mark')
+
+
+@role_required('staff', 'principal')
+def attendance_mark(request):
+    """Record attendance for every enrolled student in a course at once."""
+    user = request.user
+    faculty = getattr(user, 'faculty_profile', None)
+
+    if not is_principal(user) and faculty is None:
+        raise PermissionDenied("A faculty profile is required to mark attendance.")
+
+    form = AttendanceBatchForm(
+        request.POST or request.GET or None,
+        faculty=None if is_principal(user) else faculty,
+    )
+
+    course = None
+    selected_date = timezone.localdate()
+    rows = []
+
     if form.is_valid():
-        enrollment = form.cleaned_data['enrollment']
-        if not request.user.is_admin() and enrollment.course.instructor != getattr(request.user, 'faculty_profile', None):
+        course = form.cleaned_data['course']
+        selected_date = form.cleaned_data['date']
+
+        if not can_manage_course(user, course):
             return HttpResponseForbidden("You don't have permission to record attendance for this course.")
-        form.save()
-        messages.success(request, 'Attendance recorded successfully!')
-        return redirect('attendance_list')
-    return render(request, 'students/attendance_form.html', {'form': form, 'title': 'Record Attendance'})
+
+        enrollments = list(
+            Enrollment.objects.filter(course=course, status='enrolled')
+            .select_related('student')
+            .order_by('student__name')
+        )
+
+        if request.method == 'POST':
+            valid_statuses = dict(Attendance.ATTENDANCE_CHOICES)
+            saved = 0
+            for enrollment in enrollments:
+                status = request.POST.get(f'status_{enrollment.id}')
+                remarks = request.POST.get(f'remarks_{enrollment.id}', '').strip()
+                if status not in valid_statuses:
+                    continue
+                Attendance.objects.update_or_create(
+                    enrollment=enrollment,
+                    date=selected_date,
+                    defaults={
+                        'status': status,
+                        'remarks': remarks,
+                        'recorded_by': faculty,
+                    },
+                )
+                saved += 1
+
+                percentage = _student_attendance_percentage(
+                    Attendance.objects.filter(enrollment=enrollment)
+                )
+                try:
+                    from notifications.events import attendance_absent, low_attendance
+
+                    if status == 'absent':
+                        attendance_absent(
+                            enrollment.student, course, selected_date, percentage
+                        )
+                    if percentage < 75:
+                        low_attendance(enrollment.student, course, percentage)
+                except Exception:
+                    # Notification failures must not roll back attendance.
+                    pass
+
+            messages.success(request, f'Attendance saved for {saved} student(s).')
+            url = reverse('attendance_mark')
+            return redirect(f'{url}?course={course.id}&date={selected_date.isoformat()}')
+
+        existing = {
+            record.enrollment_id: record
+            for record in Attendance.objects.filter(
+                enrollment__in=enrollments, date=selected_date
+            )
+        }
+        rows = [
+            {
+                'enrollment': enrollment,
+                'status': existing[enrollment.id].status if enrollment.id in existing else 'present',
+                'remarks': existing[enrollment.id].remarks if enrollment.id in existing else '',
+            }
+            for enrollment in enrollments
+        ]
+
+    context = {
+        'form': form,
+        'course': course,
+        'selected_date': selected_date,
+        'rows': rows,
+        'status_choices': Attendance.ATTENDANCE_CHOICES,
+        'title': 'Mark Attendance',
+    }
+    return render(request, 'students/attendance_mark.html', context)
 
 
-@login_required(login_url='login')
-@faculty_only
+@role_required('staff', 'principal')
 def attendance_update(request, record_id):
-    """Update attendance record."""
+    """Update a single attendance record."""
     record = get_object_or_404(Attendance, id=record_id)
 
-    # Faculty may only edit attendance for courses they teach
-    if not request.user.is_admin() and record.enrollment.course.instructor != getattr(request.user, 'faculty_profile', None):
+    if not can_manage_course(request.user, record.enrollment.course):
         return HttpResponseForbidden("You don't have permission to edit this attendance record.")
 
     form = AttendanceForm(request.POST or None, instance=record)
     if form.is_valid():
+        if not can_manage_course(request.user, form.cleaned_data['enrollment'].course):
+            return HttpResponseForbidden("You don't have permission to move attendance to this course.")
         form.save()
         messages.success(request, 'Attendance updated successfully!')
         return redirect('attendance_list')
     return render(request, 'students/attendance_form.html', {'form': form, 'title': 'Edit Attendance'})
+
+
+# ==================== STAFF ATTENDANCE MANAGEMENT ====================
+
+def _staff_queryset():
+    """Users who are expected to mark staff attendance."""
+    return User.objects.filter(role__in=('faculty', 'staff')).order_by(
+        'first_name', 'last_name', 'username'
+    )
+
+
+def _staff_rows_for_date(selected_date):
+    """Build roster rows joining each staff user to their record for a date."""
+    records = {
+        record.user_id: record
+        for record in StaffAttendance.objects.filter(
+            date=selected_date, user__role__in=('faculty', 'staff')
+        ).select_related('recorded_by')
+    }
+    return [
+        {'user': user, 'record': records.get(user.id)}
+        for user in _staff_queryset()
+    ]
+
+
+@role_required('staff', 'principal')
+def staff_attendance_list(request):
+    """Staff check-in page, or principal overview of all staff attendance."""
+    today = timezone.localdate()
+
+    if is_principal(request.user):
+        selected_date = parse_date(request.GET.get('date', '').strip()) if request.GET.get('date') else today
+        selected_date = selected_date or today
+        rows = _staff_rows_for_date(selected_date)
+        records = StaffAttendance.objects.filter(
+            date=selected_date, user__role__in=('faculty', 'staff')
+        )
+        recorded_count = records.count()
+
+        context = {
+            'is_principal_view': True,
+            'selected_date': selected_date,
+            'staff_rows': rows,
+            'staff_count': len(rows),
+            'recorded_count': recorded_count,
+            'present_count': records.filter(status='present').count(),
+            'late_count': records.filter(status='late').count(),
+            'absent_count': records.filter(status='absent').count(),
+            'excused_count': records.filter(status='excused').count(),
+            'not_marked_count': max(len(rows) - recorded_count, 0),
+        }
+        return render(request, 'students/staff_attendance.html', context)
+
+    today_record = StaffAttendance.objects.filter(user=request.user, date=today).first()
+    history = StaffAttendance.objects.filter(user=request.user).order_by('-date')[:30]
+    month_records = StaffAttendance.objects.filter(
+        user=request.user, date__year=today.year, date__month=today.month
+    )
+    month_total = month_records.count()
+    month_attended = month_records.filter(status__in=('present', 'late')).count()
+
+    context = {
+        'is_principal_view': False,
+        'today': today,
+        'today_record': today_record,
+        'history': history,
+        'month_total': month_total,
+        'month_attended': month_attended,
+        'month_percentage': round((month_attended / month_total) * 100, 1) if month_total else 0,
+        'month_late': month_records.filter(status='late').count(),
+        'month_absent': month_records.filter(status='absent').count(),
+        'month_excused': month_records.filter(status='excused').count(),
+    }
+    return render(request, 'students/staff_attendance.html', context)
+
+
+@require_http_methods(['POST'])
+@role_required('staff')
+def staff_attendance_check_in(request):
+    """Staff self check-in for the current day."""
+    today = timezone.localdate()
+    record, created = StaffAttendance.objects.get_or_create(
+        user=request.user,
+        date=today,
+        defaults={
+            'status': 'present',
+            'check_in': timezone.now(),
+            'recorded_by': request.user,
+        },
+    )
+
+    if created:
+        messages.success(request, 'Checked in successfully.')
+    elif record.check_in:
+        messages.info(request, 'You have already checked in today.')
+    else:
+        record.check_in = timezone.now()
+        record.status = 'present'
+        record.recorded_by = request.user
+        record.save(update_fields=['check_in', 'status', 'recorded_by', 'updated_at'])
+        messages.success(request, 'Checked in successfully.')
+
+    return redirect('staff_attendance_list')
+
+
+@require_http_methods(['POST'])
+@role_required('staff')
+def staff_attendance_check_out(request):
+    """Staff self check-out for the current day."""
+    today = timezone.localdate()
+    record = StaffAttendance.objects.filter(user=request.user, date=today).first()
+
+    if record is None or not record.check_in:
+        messages.error(request, 'Please check in before checking out.')
+    elif record.check_out:
+        messages.info(request, 'You have already checked out today.')
+    else:
+        record.check_out = timezone.now()
+        record.save(update_fields=['check_out', 'updated_at'])
+        messages.success(request, 'Checked out successfully.')
+
+    return redirect('staff_attendance_list')
+
+
+@role_required('principal')
+def staff_attendance_record(request):
+    """Principal bulk override for a day's staff attendance."""
+    today = timezone.localdate()
+    selected_date = parse_date(request.POST.get('date') or request.GET.get('date') or '') or today
+    rows = _staff_rows_for_date(selected_date)
+
+    if request.method == 'POST':
+        valid_statuses = dict(StaffAttendance.ATTENDANCE_CHOICES)
+        saved = 0
+        for row in rows:
+            user = row['user']
+            status = request.POST.get(f'status_{user.id}')
+            if status not in valid_statuses:
+                continue
+            remarks = request.POST.get(f'remarks_{user.id}', '').strip()
+            StaffAttendance.objects.update_or_create(
+                user=user,
+                date=selected_date,
+                defaults={
+                    'status': status,
+                    'remarks': remarks,
+                    'recorded_by': request.user,
+                },
+            )
+            saved += 1
+
+        messages.success(request, f'Staff attendance saved for {saved} staff member(s).')
+        url = reverse('staff_attendance_record')
+        return redirect(f'{url}?date={selected_date.isoformat()}')
+
+    context = {
+        'selected_date': selected_date,
+        'staff_rows': rows,
+        'status_choices': StaffAttendance.ATTENDANCE_CHOICES,
+    }
+    return render(request, 'students/staff_attendance_record.html', context)
+
+
+@role_required('principal')
+def staff_attendance_update(request, record_id):
+    """Edit a single staff attendance record as a principal."""
+    record = get_object_or_404(StaffAttendance, pk=record_id)
+    form = StaffAttendanceForm(request.POST or None, instance=record)
+
+    if form.is_valid():
+        record = form.save(commit=False)
+        record.recorded_by = request.user
+        record.save()
+        messages.success(request, 'Staff attendance updated successfully.')
+        url = reverse('staff_attendance_record')
+        return redirect(f'{url}?date={record.date.isoformat()}')
+
+    return render(
+        request,
+        'students/staff_attendance_form.html',
+        {'form': form, 'record': record, 'title': 'Edit Staff Attendance'},
+    )
 
 
 # ==================== GRADE MANAGEMENT ====================
@@ -793,15 +1202,23 @@ def transcript_list(request):
             'is_student': True
         }
         return render(request, 'students/transcript_detail.html', context)
-    elif request.user.is_faculty() or request.user.is_admin():
-        # Faculty and admin can view all transcripts
+    elif is_principal(request.user) or is_staff(request.user):
         transcripts = Transcript.objects.all().select_related('student')
-        
+        # Faculty only see transcripts for students enrolled in their courses.
+        if not is_principal(request.user):
+            faculty = getattr(request.user, 'faculty_profile', None)
+            if faculty is None:
+                transcripts = Transcript.objects.none()
+            else:
+                transcripts = transcripts.filter(
+                    student__enrollments__course__instructor=faculty
+                ).distinct()
+
         # Search functionality
         query = request.GET.get('q', '')
         if query:
             transcripts = transcripts.filter(
-                Q(student__name__icontains=query) | 
+                Q(student__name__icontains=query) |
                 Q(student__roll_number__icontains=query)
             )
         
@@ -828,9 +1245,8 @@ def transcript_detail(request, student_id):
     transcript = Transcript.objects.filter(student=student).first()
     
     # Check permissions
-    student_user = getattr(student, 'user', None)
-    if not (request.user.is_admin() or request.user.is_faculty() or request.user == student_user):
-        return HttpResponseForbidden("You don't have permission to view this transcript.")
+    if not can_view_student(request.user, student):
+        raise PermissionDenied("You don't have permission to view this audit.")
     
     # Get all grades
     grades = Enrollment.objects.filter(student=student, grade__released=True).select_related(
@@ -903,15 +1319,23 @@ def degree_audit_list(request):
             'is_student': True
         }
         return render(request, 'students/degree_audit_detail.html', context)
-    elif request.user.is_faculty() or request.user.is_admin():
-        # Faculty and admin can view all audits
+    elif is_principal(request.user) or is_staff(request.user):
         audits = DegreeAudit.objects.all().select_related('student')
-        
+        # Faculty only see audits for students they teach.
+        if not is_principal(request.user):
+            faculty = getattr(request.user, 'faculty_profile', None)
+            if faculty is None:
+                audits = DegreeAudit.objects.none()
+            else:
+                audits = audits.filter(
+                    student__enrollments__course__instructor=faculty
+                ).distinct()
+
         # Search functionality
         query = request.GET.get('q', '')
         if query:
             audits = audits.filter(
-                Q(student__name__icontains=query) | 
+                Q(student__name__icontains=query) |
                 Q(student__roll_number__icontains=query)
             )
         
@@ -1194,8 +1618,8 @@ def transcript_pdf(request, transcript_id):
     transcript = get_object_or_404(Transcript, id=transcript_id)
     
     # Check permissions
-    if not request.user.is_staff and transcript.student.user != request.user:
-        return HttpResponseForbidden("You don't have permission to download this transcript.")
+    if not can_view_student(request.user, transcript.student):
+        raise PermissionDenied("You don't have permission to download this transcript.")
     
     # Generate PDF
     pdf_buffer = generate_transcript_pdf(transcript)
@@ -1420,6 +1844,25 @@ def schedule_dashboard(request):
             date__gte=timezone.now().date()
         ).select_related('course', 'classroom').order_by('date', 'start_time')
         
+    elif is_principal(user):
+        timetable_slots = TimetableSlot.objects.all().select_related('course', 'classroom')
+        exams = Exam.objects.filter(date__gte=timezone.now().date()).select_related('course', 'classroom').order_by('date', 'start_time')
+
+    elif is_staff(user) and hasattr(user, 'faculty_profile'):
+        # Staff with faculty profile - limited to their courses
+        taught_course_ids = Course.objects.filter(
+            instructor=user.faculty_profile
+        ).values_list('id', flat=True)
+        
+        timetable_slots = TimetableSlot.objects.filter(
+            course_id__in=taught_course_ids
+        ).select_related('course', 'classroom')
+        
+        exams = Exam.objects.filter(
+            course_id__in=taught_course_ids,
+            date__gte=timezone.now().date()
+        ).select_related('course', 'classroom').order_by('date', 'start_time')
+    
     # Group timetable by day for the template grid
     days = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
     grouped_timetable = {day: [] for day in days}
@@ -1432,6 +1875,7 @@ def schedule_dashboard(request):
     }
     return render(request, 'students/schedule_dashboard.html', context)
 
+
 # ==================== LEAVE MANAGEMENT VIEWS ====================
 
 @login_required(login_url='login')
@@ -1443,12 +1887,18 @@ def leave_dashboard(request):
         reason = request.POST.get('reason')
         
         if start_date and end_date and reason:
-            LeaveRequest.objects.create(
+            leave = LeaveRequest.objects.create(
                 user=request.user,
                 start_date=start_date,
                 end_date=end_date,
                 reason=reason
             )
+            try:
+                from notifications.events import leave_submitted
+
+                leave_submitted(leave)
+            except Exception:
+                pass
             messages.success(request, 'Leave request submitted successfully.')
             return redirect('leave_dashboard')
         else:
@@ -1461,3 +1911,62 @@ def leave_dashboard(request):
         'leaves': leaves,
     }
     return render(request, 'students/leave_dashboard.html', context)
+
+
+@role_required('principal')
+def leave_approvals(request):
+    """Review pending leave requests as a principal."""
+    leaves = LeaveRequest.objects.filter(status='pending').select_related('user')
+    return render(request, 'students/leave_approvals.html', {'leaves': leaves})
+
+
+@role_required('principal')
+@require_http_methods(['POST'])
+def leave_decide(request, leave_id):
+    leave = get_object_or_404(LeaveRequest, pk=leave_id, status='pending')
+    decision = request.POST.get('decision')
+    if decision not in ('approved', 'rejected'):
+        messages.error(request, 'Choose whether to approve or reject the request.')
+        return redirect('leave_approvals')
+
+    leave.status = decision
+    leave.reviewed_by = request.user
+    leave.rejection_reason = (
+        request.POST.get('reason', '').strip() if decision == 'rejected' else ''
+    )
+    leave.save()
+    messages.success(
+        request,
+        f'Leave request for {leave.user.get_full_name() or leave.user.username} '
+        f'has been {decision}.',
+    )
+    return redirect('leave_approvals')
+
+
+@role_required('student')
+@http_method_required('GET', 'POST', 'PATCH')
+def student_profile_update(request):
+    """Students may update only their own phone and email fields."""
+    try:
+        student = request.user.student_profile
+    except Student.DoesNotExist:
+        raise PermissionDenied("A student profile is required.")
+
+    if request.method == 'PATCH':
+        import json
+        try:
+            patch_data = json.loads(request.body or '{}')
+        except json.JSONDecodeError:
+            return HttpResponse("Invalid JSON", status=400)
+        # Strip all fields except the permitted personal fields.
+        data = {key: patch_data[key] for key in ('phone', 'email') if key in patch_data}
+        form = StudentPersonalForm(data, instance=student)
+    else:
+        form = StudentPersonalForm(request.POST or None, instance=student)
+
+    if request.method in ('POST', 'PATCH') and form.is_valid():
+        form.save()
+        messages.success(request, 'Your profile was updated successfully.')
+        return redirect('student_portal')
+
+    return render(request, 'students/student_profile_update.html', {'form': form, 'student': student})

@@ -1,0 +1,110 @@
+{% extends "erp/base.html" %}
+{% block title %}Executive Dashboard{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div class="flex flex-col">
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase"><span class="w-2 h-2 rounded-full bg-secondary"></span>Institutional Intelligence Core</div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Good morning, {{ current_user.first_name|default:current_user.username }}</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Here's what's happening across Nexus University campus today • <span class="font-semibold text-on-surface">{{ current_term.name|default:"Current Term" }}</span></p>
+    </div>
+    <div class="flex items-center gap-space-sm flex-wrap">
+      <a href="{% url 'erp_students_export' %}" class="erp-btn erp-btn-ghost"><span class="material-symbols-outlined text-lg">download</span>Download Campus Report</a>
+      <a href="{% url 'erp_students' %}" class="erp-btn erp-btn-primary"><span class="material-symbols-outlined text-lg">school</span>Open Registry</a>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-space-sm">
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Total Students</span><span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary"><span class="material-symbols-outlined text-base">school</span></span></div><div class="my-2"><div class="font-display text-headline-lg text-on-surface leading-none">{{ summary.total_students }}</div><div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-secondary"><span class="material-symbols-outlined text-xs">trending_up</span><span>Enrolled this cycle</span></div></div><div class="pt-2"><div class="flex justify-between text-[11px] font-label-sm text-on-surface-variant mb-1"><span>Campus Cap</span><span class="font-medium text-on-surface">{{ summary.student_capacity }}</span></div><div class="w-full h-1.5 rounded-full bg-surface-container"><div class="h-1.5 rounded-full bg-primary" style="width:{{ summary.capacity_utilisation }}%"></div></div></div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Faculty Roster</span><span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary"><span class="material-symbols-outlined text-base">badge</span></span></div><div class="my-2"><div class="font-display text-headline-lg text-on-surface leading-none">{{ summary.total_faculty }}</div><div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-tertiary"><span class="material-symbols-outlined text-xs">group_add</span><span>{{ summary.faculty_adjunct }} adjunct</span></div></div><div class="flex items-center justify-between pt-2"><span class="font-label-sm text-label-sm text-on-surface-variant">Full-time</span><span class="erp-badge erp-badge-blue">{{ summary.faculty_full_time }}</span></div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Active Courses</span><span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary"><span class="material-symbols-outlined text-base">menu_book</span></span></div><div class="my-2"><div class="font-display text-headline-lg text-on-surface leading-none">{{ summary.active_courses }}</div><div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-on-surface-variant"><span class="material-symbols-outlined text-xs">account_balance</span><span>{{ summary.total_departments }} departments</span></div></div><div class="flex items-center justify-between pt-2"><span class="font-label-sm text-label-sm text-on-surface-variant">Catalog</span><span class="erp-badge erp-badge-gray">{{ summary.total_courses }} total</span></div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Campus Attendance</span><span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-tertiary"><span class="material-symbols-outlined text-base">fact_check</span></span></div><div class="my-2"><div class="font-display text-headline-lg text-on-surface leading-none">{{ summary.attendance_rate }}%</div><div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-secondary"><span class="material-symbols-outlined text-xs">north_east</span><span>{{ summary.attendance_total }} records</span></div></div><div class="flex items-center justify-between pt-2"><span class="font-label-sm text-label-sm text-on-surface-variant">Threshold</span><span class="erp-badge erp-badge-green">Optimal &gt;90%</span></div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Outstanding Fees</span><span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container"><span class="material-symbols-outlined text-base">payments</span></span></div><div class="my-2"><div class="font-display text-headline-lg text-on-surface leading-none">${{ summary.fees_outstanding|floatformat:0 }}</div><div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-on-surface-variant"><span>Billed ${{ summary.fees_billed|floatformat:0 }}</span></div></div><div class="pt-2"><div class="flex justify-between text-[11px] font-label-sm text-on-surface-variant mb-1"><span>Clearance</span><span class="font-semibold text-secondary">{{ summary.collection_rate }}%</span></div><div class="w-full h-1.5 rounded-full bg-surface-container flex overflow-hidden"><div class="bg-primary h-full" style="width:{{ summary.collection_rate }}%"></div></div></div></div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Exams Scheduled</span><span class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-error"><span class="material-symbols-outlined text-base">assignment_turned_in</span></span></div><div class="my-2"><div class="font-display text-headline-lg text-on-surface leading-none">{{ summary.exams_scheduled }}</div><div class="flex items-center gap-1 mt-1 font-label-sm text-label-sm text-on-surface-variant"><span class="material-symbols-outlined text-xs text-error">notification_important</span><span>{{ summary.exams_today }} today</span></div></div><div class="flex items-center justify-between pt-2"><span class="font-label-sm text-label-sm text-on-surface-variant">At-risk</span><span class="erp-badge erp-badge-red">{{ summary.at_risk_count }}</span></div></div>
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-12 gap-space-md">
+    <div class="xl:col-span-8 flex flex-col gap-space-md">
+      <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col">
+        <div><span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-semibold">Longitudinal Demographics</span><h2 class="font-headline-sm text-headline-sm text-on-surface">Enrollment &amp; Daily Attendance Trends</h2></div>
+        <div class="flex items-end gap-2 h-56 mt-4">
+          {% for value in overview.enrollment_trend.values %}
+          <div class="flex-1 flex flex-col items-center justify-end h-full">
+            <div class="w-full rounded-t bg-gradient-to-t from-primary to-secondary" style="height:{% widthratio value max_trend 100 %}%"></div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="grid grid-cols-6 text-center text-on-surface-variant font-label-sm text-label-sm pt-2">
+          {% for label in overview.enrollment_trend.labels %}<span>{{ label }}</span>{% endfor %}
+        </div>
+        <div class="mt-4 pt-4 border-t border-outline-variant/20">
+          <span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Daily attendance · last 14 days</span>
+          <div class="flex items-end gap-1 h-20 mt-2">
+            {% for value in overview.attendance_trend.values %}
+            <div class="flex-1 rounded-t bg-tertiary/70" style="height:{% widthratio value 100 100 %}%" title="{{ value }}%"></div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+        <div class="flex items-center justify-between pb-4"><div><span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-semibold">Curricular Efficacy</span><h2 class="font-headline-sm text-headline-sm text-on-surface">GPA Distribution Against Academic Benchmark ({{ benchmark }})</h2></div><div class="flex items-center gap-2 text-on-surface-variant font-label-sm text-label-sm"><span class="w-3 h-0.5 bg-outline"></span><span>Target Benchmark {{ benchmark }}</span></div></div>
+        <div class="flex flex-col gap-3.5 pt-2">
+          {% for dept in overview.departments %}
+          <div class="flex flex-col gap-1"><div class="flex justify-between font-body-sm"><span class="font-semibold">{{ dept.name }}</span><span class="text-on-surface-variant">{{ dept.student_count }} students • GPA {{ dept.gpa }}</span></div><div class="relative h-3 rounded-full bg-surface-container"><div class="h-3 rounded-full bg-gradient-to-r from-secondary to-primary" style="width:{% widthratio dept.gpa 4 100 %}%"></div><div class="absolute top-0 bottom-0 w-0.5 bg-on-surface-variant/40" style="left:{% widthratio benchmark 4 100 %}%"></div></div></div>
+          {% empty %}<p class="text-on-surface-variant font-body-sm">No department GPA data yet.</p>{% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="xl:col-span-4 flex flex-col gap-space-md">
+      <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+        <div><span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Enrollment Share</span><h2 class="font-headline-sm text-headline-sm text-on-surface">Department Share</h2></div>
+        <div class="relative flex items-center justify-center my-6"><div class="w-40 h-40 rounded-full border-[18px] border-primary/20 flex items-center justify-center"><div class="flex flex-col items-center"><span class="font-display text-headline-md text-on-surface font-bold leading-none">{{ summary.total_students }}</span><span class="font-label-sm text-label-sm text-on-surface-variant font-medium mt-1">Total Enrolled</span></div></div></div>
+        <div class="grid grid-cols-2 gap-2 text-on-surface font-label-sm text-label-sm pt-2">
+          {% for dept in overview.departments %}<div class="flex items-center justify-between gap-2"><span class="truncate">{{ dept.code }}</span><span class="font-semibold">{{ dept.share }}%</span></div>{% endfor %}
+        </div>
+      </div>
+      <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm">
+        <div class="flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-secondary font-semibold">Treasury Overview</span><span class="erp-badge erp-badge-gray">Current Fiscal</span></div>
+        <h2 class="font-headline-sm text-headline-sm text-on-surface mt-1">Fee Collection Run-Rate</h2>
+        <div class="my-4 p-4 rounded-xl bg-surface-container-low flex flex-col gap-2">
+          <div class="flex justify-between items-center"><span class="font-body-sm text-body-sm text-on-surface-variant">Cleared Cashflow</span><span class="font-title-md text-title-md text-on-surface font-bold">${{ summary.fees_collected|floatformat:0 }}</span></div>
+          <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden"><div class="h-2 rounded-full bg-gradient-to-r from-primary to-secondary" style="width:{{ summary.collection_rate }}%"></div></div>
+          <p class="font-label-sm text-label-sm text-on-surface-variant mt-0.5">Outstanding balances trigger the next automated reminder cycle.</p>
+        </div>
+        <div class="flex flex-col gap-2">
+          {% for row in monthly_rows %}
+          <div class="flex items-center gap-2"><span class="w-10 text-on-surface-variant font-label-sm text-label-sm">{{ row.label }}</span><div class="flex-1 h-2 rounded-full bg-surface-container"><div class="h-2 rounded-full bg-primary" style="width:{{ row.width }}%"></div></div><span class="w-16 text-right text-on-surface-variant font-label-sm text-label-sm">${{ row.value|floatformat:0 }}</span></div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="grid grid-cols-1 lg:grid-cols-3 gap-space-md">
+    <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+      <div><div class="flex items-center justify-between pb-3"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-error"></span><h2 class="font-title-lg text-title-lg text-on-surface font-semibold">Immediate Exam Sessions</h2></div><a href="{% url 'schedule_dashboard' %}" class="font-label-sm text-label-sm text-primary font-semibold hover:underline">View All</a></div><p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Upcoming assessments requiring proctor sign-off.</p><div class="flex flex-col gap-3">
+        {% for exam in overview.upcoming_exams %}
+        <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-surface-container-low"><div class="min-w-0"><p class="font-label-lg text-label-lg font-semibold truncate">{{ exam.course_code }} · {{ exam.exam_type }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ exam.date }} · {{ exam.start_time|time:"H:i" }} · {{ exam.room }}</p></div><span class="erp-badge erp-badge-blue whitespace-nowrap">{{ exam.countdown }}</span></div>
+        {% empty %}<p class="font-body-sm text-on-surface-variant">No upcoming exams.</p>{% endfor %}
+      </div></div>
+    </div>
+    <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+      <div><div class="flex items-center justify-between pb-3"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></span><h2 class="font-title-lg text-title-lg text-on-surface font-semibold">Real-Time Activity Feed</h2></div><span class="font-label-sm text-label-sm text-on-surface-variant">Live</span></div><p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Administrative transactions, approvals and dispatch triggers.</p><div class="flex flex-col gap-3.5">
+        {% for log in overview.activity %}
+        <div class="flex items-start gap-2"><div class="w-7 h-7 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">{{ log.initials }}</div><div class="min-w-0"><p class="font-label-md text-label-md text-on-surface truncate">{{ log.description }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ log.actor }} · {{ log.created_at|timesince }} ago</p></div></div>
+        {% empty %}<p class="font-body-sm text-on-surface-variant">No activity recorded yet.</p>{% endfor %}
+      </div></div>
+      <div class="pt-4 flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Immutable Audit Log</span><a href="{% url 'erp_activity_log' %}" class="erp-btn erp-btn-ghost !py-1">Audit Trail</a></div>
+    </div>
+    <div class="p-6 rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+      <div><div class="flex items-center justify-between pb-3"><div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-error"></span><h2 class="font-title-lg text-title-lg text-on-surface font-semibold">At-Risk Interventions</h2></div><span class="erp-badge erp-badge-red">{{ summary.at_risk_count }}</span></div><p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Students triggered by GPA degradation and attendance flags.</p><div class="flex flex-col gap-3">
+        {% for student in overview.at_risk %}
+        <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-error/5 border border-error/10"><div class="min-w-0"><p class="font-label-lg text-label-lg font-semibold truncate">{{ student.name }}</p><p class="font-label-sm text-label-sm text-on-surface-variant">{{ student.roll_number }} · GPA {{ student.gpa }} · Attendance {{ student.attendance }}%</p></div><a href="{% url 'erp_student_detail' student.id %}" class="erp-btn erp-btn-ghost !py-1 !px-2">View</a></div>
+        {% empty %}<p class="font-body-sm text-on-surface-variant">No students currently at risk.</p>{% endfor %}
+      </div></div>
+      <div class="pt-4 flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant">Advisory threshold 75%</span><a href="{% url 'erp_students' %}" class="erp-btn erp-btn-ghost !py-1">Open Registry</a></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

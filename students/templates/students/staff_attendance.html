@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+{% block title %}Staff Attendance{% endblock %}
+{% block breadcrumb %}Staff Attendance{% endblock %}
+
+{% block content %}
+<div class="flex flex-col gap-space-lg">
+
+  {% if is_principal_view %}
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div>
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase">
+        <span class="w-2 h-2 rounded-full bg-secondary"></span> Staff
+      </div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">Staff Attendance</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Daily roster and attendance overview for all staff members.</p>
+    </div>
+    <div class="flex items-center gap-space-sm flex-wrap">
+      <a href="{% url 'staff_attendance_record' %}?date={{ selected_date|date:'Y-m-d' }}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+        <span class="material-symbols-outlined text-lg">edit_calendar</span> Mark / Override
+      </a>
+    </div>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm p-5">
+    <form method="get" class="flex flex-col sm:flex-row sm:items-end gap-space-sm">
+      <div class="sm:w-64">
+        <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1.5">Date</label>
+        <input type="date" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="w-full px-3 py-2.5 rounded-lg border border-outline-variant/60 bg-surface-container-lowest text-on-surface font-body-sm text-body-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15 transition-all"/>
+      </div>
+      <button type="submit" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant/50 text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all">
+        <span class="material-symbols-outlined text-lg">search</span> View
+      </button>
+    </form>
+  </section>
+
+  <section class="grid grid-cols-2 xl:grid-cols-5 gap-space-md">
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <span class="font-label-sm text-label-sm text-on-surface-variant">Staff</span>
+      <div class="font-headline-sm text-headline-sm text-on-surface">{{ staff_count }}</div>
+    </div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <span class="font-label-sm text-label-sm text-on-surface-variant">Present</span>
+      <div class="font-headline-sm text-headline-sm text-success">{{ present_count }}</div>
+    </div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <span class="font-label-sm text-label-sm text-on-surface-variant">Late</span>
+      <div class="font-headline-sm text-headline-sm text-warning">{{ late_count }}</div>
+    </div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <span class="font-label-sm text-label-sm text-on-surface-variant">Absent / Excused</span>
+      <div class="font-headline-sm text-headline-sm text-error">{{ absent_count }} / {{ excused_count }}</div>
+    </div>
+    <div class="p-4 rounded-xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <span class="font-label-sm text-label-sm text-on-surface-variant">Not Marked</span>
+      <div class="font-headline-sm text-headline-sm text-on-surface-variant">{{ not_marked_count }}</div>
+    </div>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-outline-variant/20">
+      <h2 class="font-title-lg text-title-lg text-on-surface">{{ selected_date|date:"l, M d, Y" }}</h2>
+    </div>
+    {% if staff_rows %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left">
+        <thead class="bg-surface-container-low">
+          <tr>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Staff Member</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Department</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Status</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Check In</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Check Out</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Remarks</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in staff_rows %}
+          {% with record=row.record %}
+          <tr class="border-t border-outline-variant/15 hover:bg-surface-container-low/60">
+            <td class="px-5 py-3">
+              <p class="font-body-sm text-body-sm text-on-surface font-medium">{{ row.user.get_full_name|default:row.user.username }}</p>
+              <p class="font-label-sm text-label-sm text-on-surface-variant">{{ row.user.email|default:row.user.username }}</p>
+            </td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ row.user.department|default:"—" }}</td>
+            <td class="px-5 py-3">
+              {% if record %}
+              <span class="px-2 py-0.5 rounded-full font-label-sm text-[11px] font-semibold
+                {% if record.status == 'present' %}bg-success-container text-on-success-container
+                {% elif record.status == 'absent' %}bg-error-container text-on-error-container
+                {% elif record.status == 'late' %}bg-warning-container text-on-warning-container
+                {% else %}bg-info-container text-on-info-container{% endif %}">
+                {{ record.get_status_display }}
+              </span>
+              {% else %}
+              <span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-[11px] font-semibold">Not marked</span>
+              {% endif %}
+            </td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.check_in|date:"h:i A"|default:"—" }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.check_out|date:"h:i A"|default:"—" }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.remarks|default:"—" }}</td>
+            <td class="px-5 py-3 text-right">
+              {% if record %}
+              <a href="{% url 'staff_attendance_update' record.id %}" class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors inline-flex"><span class="material-symbols-outlined text-lg">edit</span></a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="py-16 text-center">
+      <span class="material-symbols-outlined text-4xl text-outline">badge</span>
+      <p class="font-body-md text-body-md text-on-surface-variant mt-2">No staff members found.</p>
+    </div>
+    {% endif %}
+  </section>
+
+  {% else %}
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div>
+      <div class="flex items-center gap-space-xs text-secondary font-label-md text-label-md tracking-wider uppercase">
+        <span class="w-2 h-2 rounded-full bg-secondary"></span> Staff
+      </div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight mt-1">My Attendance</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Check in and out each working day, and review your history.</p>
+    </div>
+  </section>
+
+  <section class="grid grid-cols-2 xl:grid-cols-4 gap-space-md">
+    <div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">This Month</span>
+      <div class="font-display text-headline-lg text-on-surface leading-none mt-2">{{ month_percentage }}%</div>
+      <span class="font-label-sm text-label-sm text-on-surface-variant">{{ month_attended }} attended of {{ month_total }} days</span>
+    </div>
+    <div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Late</span>
+      <div class="font-display text-headline-lg text-warning leading-none mt-2">{{ month_late }}</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Absent</span>
+      <div class="font-display text-headline-lg text-error leading-none mt-2">{{ month_absent }}</div>
+    </div>
+    <div class="p-5 rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/20">
+      <span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Excused</span>
+      <div class="font-display text-headline-lg text-on-surface leading-none mt-2">{{ month_excused }}</div>
+    </div>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm p-5">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+      <div>
+        <h2 class="font-title-lg text-title-lg text-on-surface">Today · {{ today|date:"l, M d, Y" }}</h2>
+        {% if today_record %}
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+          Status:
+          <span class="px-2 py-0.5 rounded-full font-label-sm text-[11px] font-semibold
+            {% if today_record.status == 'present' %}bg-success-container text-on-success-container
+            {% elif today_record.status == 'absent' %}bg-error-container text-on-error-container
+            {% elif today_record.status == 'late' %}bg-warning-container text-on-warning-container
+            {% else %}bg-info-container text-on-info-container{% endif %}">{{ today_record.get_status_display }}</span>
+          · In: {{ today_record.check_in|date:"h:i A"|default:"—" }} · Out: {{ today_record.check_out|date:"h:i A"|default:"—" }}
+        </p>
+        {% else %}
+        <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">You haven't checked in yet today.</p>
+        {% endif %}
+      </div>
+      <div class="flex items-center gap-space-sm flex-wrap">
+        {% if not today_record or not today_record.check_in %}
+        <form method="post" action="{% url 'staff_attendance_check_in' %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+            <span class="material-symbols-outlined text-lg">login</span> Check In
+          </button>
+        </form>
+        {% endif %}
+        {% if today_record and today_record.check_in and not today_record.check_out %}
+        <form method="post" action="{% url 'staff_attendance_check_out' %}" class="m-0">
+          {% csrf_token %}
+          <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-outline-variant/50 text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all">
+            <span class="material-symbols-outlined text-lg">logout</span> Check Out
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm overflow-hidden">
+    <div class="px-5 py-4 border-b border-outline-variant/20">
+      <h2 class="font-title-lg text-title-lg text-on-surface">Recent Attendance</h2>
+    </div>
+    {% if history %}
+    <div class="overflow-x-auto">
+      <table class="w-full text-left">
+        <thead class="bg-surface-container-low">
+          <tr>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Date</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Status</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Check In</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Check Out</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Hours</th>
+            <th class="px-5 py-3 font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant">Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in history %}
+          <tr class="border-t border-outline-variant/15 hover:bg-surface-container-low/60">
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface font-medium">{{ record.date|date:"M d, Y" }}</td>
+            <td class="px-5 py-3">
+              <span class="px-2 py-0.5 rounded-full font-label-sm text-[11px] font-semibold
+                {% if record.status == 'present' %}bg-success-container text-on-success-container
+                {% elif record.status == 'absent' %}bg-error-container text-on-error-container
+                {% elif record.status == 'late' %}bg-warning-container text-on-warning-container
+                {% else %}bg-info-container text-on-info-container{% endif %}">
+                {{ record.get_status_display }}
+              </span>
+            </td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.check_in|date:"h:i A"|default:"—" }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.check_out|date:"h:i A"|default:"—" }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.hours_worked|default:"—" }}</td>
+            <td class="px-5 py-3 font-body-sm text-body-sm text-on-surface-variant">{{ record.remarks|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="py-16 text-center">
+      <span class="material-symbols-outlined text-4xl text-outline">schedule</span>
+      <p class="font-body-md text-body-md text-on-surface-variant mt-2">No attendance records yet.</p>
+    </div>
+    {% endif %}
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

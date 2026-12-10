@@ -1,0 +1,31 @@
+{% extends "erp/base.html" %}
+{% block title %}Payments{% endblock %}
+{% block breadcrumb %}Fees / Payments{% endblock %}
+{% block content %}
+<div class="flex flex-col w-full gap-space-lg">
+  <section class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+    <div>
+      <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Payments</h1>
+      <p class="font-body-md text-body-md text-on-surface-variant">Every recorded receipt across the campus.</p>
+    </div>
+    <a href="{% url 'erp_fees' %}" class="erp-btn erp-btn-ghost">Back to invoices</a>
+  </section>
+
+  <section class="p-4 rounded-2xl bg-surface-container-lowest shadow-sm">
+    <form method="get" data-autosubmit class="flex flex-col xl:flex-row xl:items-end gap-space-sm">
+      <div class="relative flex-1 min-w-[220px]"><label class="erp-label" for="search">Search</label><div class="relative"><span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-outline text-lg">search</span><input id="search" name="search" value="{{ filters.search }}" class="erp-input pl-9" placeholder="Receipt, reference or student"/></div></div>
+      <div class="w-full sm:w-48"><label class="erp-label" for="status">Status</label><select id="status" name="status" class="erp-select"><option value="">All Statuses</option>{% for value, label in statuses %}<option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <button type="submit" class="erp-btn erp-btn-primary">Apply</button>
+    </form>
+
+    <div class="mt-4 overflow-x-auto rounded-xl border border-outline-variant/20">
+      <table class="erp-table"><thead><tr><th>Receipt</th><th>Student</th><th>Invoice</th><th>Method</th><th>Reference</th><th>Recorded by</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+        {% for payment in payments %}
+        <tr><td class="font-label-md">{{ payment.receipt_number|default:"—" }}</td><td><a href="{% url 'erp_student_detail' payment.fee.student.id %}" class="font-label-md text-on-surface hover:text-primary">{{ payment.fee.student.name }}</a></td><td><a href="{% url 'erp_invoice_detail' payment.fee.id %}" class="text-primary hover:underline">{{ payment.fee.invoice_number }}</a></td><td>{{ payment.get_method_display }}</td><td>{{ payment.reference|default:"—" }}</td><td>{{ payment.recorded_by.get_full_name|default:"System" }}</td><td>{{ payment.paid_at|date:"M d, Y H:i" }}</td><td class="font-semibold">${{ payment.amount|floatformat:2 }}</td><td><span class="erp-badge {% if payment.status == 'completed' %}erp-badge-green{% elif payment.status == 'pending' %}erp-badge-blue{% else %}erp-badge-red{% endif %}">{{ payment.get_status_display }}</span></td></tr>
+        {% empty %}<tr><td colspan="9" class="text-center py-8 text-on-surface-variant font-body-sm">No payments match these filters.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    {% include "erp/partials/pagination.html" %}
+  </section>
+</div>
+{% endblock %}

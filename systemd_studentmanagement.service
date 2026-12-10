@@ -7,13 +7,13 @@ Wants=postgresql.service
 Type=notify
 User=www-data
 Group=www-data
-WorkingDirectory=/var/www/studentmanagement/studentmanagement
+WorkingDirectory=/var/www/studentmanagement
 EnvironmentFile=/var/www/studentmanagement/.env
 Environment="PATH=/var/www/studentmanagement/venv/bin"
 
 # Executive commands
 ExecStart=/var/www/studentmanagement/venv/bin/gunicorn \
-    --config /var/www/studentmanagement/studentmanagement/gunicorn_config.py \
+    --config /var/www/studentmanagement/gunicorn_config.py \
     --workers 4 \
     --bind 127.0.0.1:8000 \
     studentmanagement.wsgi:application

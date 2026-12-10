@@ -1,0 +1,7 @@
+{% extends "notifications/emails/base.html" %}
+{% block eyebrow %}Registration Update{% endblock %}
+{% block heading %}Your registration was not approved{% endblock %}
+{% block content %}
+<p>{{ message|linebreaksbr }}</p>
+<p>If you believe this is a mistake, please contact the administration office with your registered details.</p>
+{% endblock %}

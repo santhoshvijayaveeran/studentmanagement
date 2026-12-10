@@ -16,8 +16,48 @@
       </p>
     </div>
     <div class="flex items-center gap-space-sm flex-wrap">
-      <a href="{% url 'attendance_record' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+      <a href="{% url 'attendance_mark' %}" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
         <span class="material-symbols-outlined text-lg">fact_check</span> Record Attendance
+      </a>
+    </div>
+  </section>
+
+  <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/20 shadow-sm p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-space-md">
+    <div>
+      <p class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">My Staff Attendance</p>
+      <p class="font-body-sm text-body-sm text-on-surface-variant mt-1">
+        {% if staff_today_attendance %}
+        Today:
+        <span class="px-2 py-0.5 rounded-full font-label-sm text-[11px] font-semibold
+          {% if staff_today_attendance.status == 'present' %}bg-success-container text-on-success-container
+          {% elif staff_today_attendance.status == 'absent' %}bg-error-container text-on-error-container
+          {% elif staff_today_attendance.status == 'late' %}bg-warning-container text-on-warning-container
+          {% else %}bg-info-container text-on-info-container{% endif %}">{{ staff_today_attendance.get_status_display }}</span>
+        · In: {{ staff_today_attendance.check_in|date:"h:i A"|default:"—" }}
+        {% else %}
+        You haven't checked in today.
+        {% endif %}
+        · {{ staff_month_percentage }}% this month
+      </p>
+    </div>
+    <div class="flex items-center gap-space-sm flex-wrap">
+      {% if not staff_today_attendance or not staff_today_attendance.check_in %}
+      <form method="post" action="{% url 'staff_attendance_check_in' %}" class="m-0">
+        {% csrf_token %}
+        <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-label-lg text-label-lg shadow-md shadow-primary/25 hover:opacity-90 transition-all">
+          <span class="material-symbols-outlined text-lg">login</span> Check In
+        </button>
+      </form>
+      {% elif not staff_today_attendance.check_out %}
+      <form method="post" action="{% url 'staff_attendance_check_out' %}" class="m-0">
+        {% csrf_token %}
+        <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-outline-variant/50 text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all">
+          <span class="material-symbols-outlined text-lg">logout</span> Check Out
+        </button>
+      </form>
+      {% endif %}
+      <a href="{% url 'staff_attendance_list' %}" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-outline-variant/50 text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all">
+        <span class="material-symbols-outlined text-lg">history</span> History
       </a>
     </div>
   </section>

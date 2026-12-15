@@ -8,6 +8,8 @@ from django.conf import settings
 from django.template import TemplateDoesNotExist, TemplateSyntaxError
 import logging
 
+from notifications.logging_utils import log_email_failure, sanitize_error
+
 logger = logging.getLogger(__name__)
 
 
@@ -81,24 +83,29 @@ def send_notification_email(notification):
                 to=[recipient_email]
             )
             email.attach_alternative(html_content, "text/html")
-            email.send()
+            sent = email.send(fail_silently=False)
         else:
-            send_mail(
+            sent = send_mail(
                 subject=subject,
                 message=text_content,
                 from_email=settings.DEFAULT_FROM_EMAIL,
                 recipient_list=[recipient_email],
                 fail_silently=False
             )
-        
+        if not sent:
+            raise RuntimeError('Email backend did not accept the message')
+
         # Mark as sent
         notification.mark_as_sent()
         logger.info(f"Notification sent to {recipient_email}")
         return True
         
     except Exception as e:
-        logger.error(f"Failed to send notification {notification.id}: {str(e)}")
-        notification.mark_as_failed(str(e))
+        log_email_failure(
+            logger, e, recipient=getattr(notification.recipient, 'email', None),
+            email_log_id=notification.pk, stage='notification',
+        )
+        notification.mark_as_failed(sanitize_error(e))
         return False
 
 
@@ -148,7 +155,7 @@ Academic Management System
         return send_notification_email(notification)
         
     except Exception as e:
-        logger.error(f"Error sending grade released email: {str(e)}")
+        log_email_failure(logger, e, stage='grade released')
         return False
 
 
@@ -203,7 +210,7 @@ Academic Management System
         return send_notification_email(notification)
         
     except Exception as e:
-        logger.error(f"Error sending fee due email: {str(e)}")
+        log_email_failure(logger, e, stage='fee due')
         return False
 
 
@@ -257,7 +264,7 @@ Academic Management System
         return send_notification_email(notification)
         
     except Exception as e:
-        logger.error(f"Error sending fee overdue email: {str(e)}")
+        log_email_failure(logger, e, stage='fee overdue')
         return False
 
 
@@ -309,7 +316,7 @@ Academic Management System
         return send_notification_email(notification)
         
     except Exception as e:
-        logger.error(f"Error sending enrollment confirmed email: {str(e)}")
+        log_email_failure(logger, e, stage='enrollment confirmed')
         return False
 
 
@@ -352,7 +359,7 @@ Academic Management System
         return send_notification_email(notification)
         
     except Exception as e:
-        logger.error(f"Error sending attendance warning email: {str(e)}")
+        log_email_failure(logger, e, stage='attendance warning')
         return False
 
 
@@ -400,5 +407,5 @@ Academic Management System
         return send_notification_email(notification)
         
     except Exception as e:
-        logger.error(f"Error sending academic warning email: {str(e)}")
+        log_email_failure(logger, e, stage='academic warning')
         return False

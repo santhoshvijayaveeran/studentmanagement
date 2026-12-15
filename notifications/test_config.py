@@ -5,6 +5,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, override_settings
 
+from .logging_utils import classify_error, sanitize_error
 from .providers import (
     CONSOLE_BACKEND,
     LOCMEM_BACKEND,
@@ -105,3 +106,32 @@ class CheckEmailConfigCommandTests(SimpleTestCase):
         call_command('check_email_config', send_test='recipient@example.edu')
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn('recipient@example.edu', mail.outbox[0].to)
+
+
+class EmailErrorLoggingTests(SimpleTestCase):
+    def test_credential_bearing_errors_are_redacted(self):
+        from smtplib import SMTPAuthenticationError
+
+        message = sanitize_error(
+            SMTPAuthenticationError(535, b'535 Username and Password not accepted: s3cret')
+        )
+        self.assertNotIn('s3cret', message)
+        self.assertIn('redacted', message)
+
+    def test_non_sensitive_errors_keep_their_detail(self):
+        from smtplib import SMTPConnectError
+
+        message = sanitize_error(SMTPConnectError(421, b'4.4.1 connection timed out'))
+        self.assertIn('SMTPConnectError', message)
+        self.assertIn('timed out', message)
+
+    def test_error_classification(self):
+        import socket
+        from smtplib import SMTPAuthenticationError, SMTPConnectError
+
+        self.assertEqual(
+            classify_error(SMTPAuthenticationError(535, b'bad')), 'smtp_authentication'
+        )
+        self.assertEqual(classify_error(SMTPConnectError(421, b'bad')), 'smtp_connection')
+        self.assertEqual(classify_error(socket.timeout('timed out')), 'smtp_timeout')
+        self.assertEqual(classify_error(ValueError('bad')), 'delivery_error')

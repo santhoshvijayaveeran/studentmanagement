@@ -14,6 +14,7 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
+from .logging_utils import log_email_failure, sanitize_error
 from .models import EmailLog
 
 logger = logging.getLogger(__name__)
@@ -23,15 +24,6 @@ DEFAULT_MAX_ATTEMPTS = 5
 
 def _max_attempts() -> int:
     return int(getattr(settings, 'NOTIFICATIONS_MAX_EMAIL_ATTEMPTS', DEFAULT_MAX_ATTEMPTS))
-
-
-def _sanitize_error(error: Exception) -> str:
-    message = str(error) or error.__class__.__name__
-    lowered = message.lower()
-    for marker in ('password', 'secret', 'token', 'credential'):
-        if marker in lowered:
-            return f'{error.__class__.__name__}: delivery failed'
-    return f'{error.__class__.__name__}: {message}'[:2000]
 
 
 def _is_permanent(error: Exception) -> bool:
@@ -80,8 +72,8 @@ def send_notification_email(self, email_log_id: str):
     except EmailLog.DoesNotExist:
         return {'status': 'missing'}
     except Exception as exc:  # noqa: BLE001 - task boundary must not leak
-        logger.warning('Email delivery failed for %s: %s', email_log_id, exc)
-        safe_error = _sanitize_error(exc)
+        log_email_failure(logger, exc, email_log_id=email_log_id)
+        safe_error = sanitize_error(exc)
         log = EmailLog.objects.filter(pk=email_log_id).first()
         if log is None:
             return {'status': 'missing'}

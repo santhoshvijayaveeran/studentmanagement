@@ -21,6 +21,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import strip_tags
 
+from .logging_utils import log_email_failure
 from .models import EmailLog, EmailPreference, Notification, NotificationType
 
 logger = logging.getLogger(__name__)
@@ -328,7 +329,18 @@ def send_html_email(email_log: EmailLog) -> bool:
             to=[email_log.recipient_email],
         )
 
-    sent = message.send(fail_silently=False)
+    try:
+        sent = message.send(fail_silently=False)
+    except Exception as exc:
+        # Log a categorised, redacted entry before the task marks the EmailLog
+        # as failed so operators can see SMTP auth/connection/timeout causes.
+        log_email_failure(
+            logger,
+            exc,
+            recipient=email_log.recipient_email,
+            email_log_id=email_log.pk,
+        )
+        raise
     if not sent:
         raise RuntimeError('SMTP backend did not accept the email')
     return True

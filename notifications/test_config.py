@@ -126,6 +126,7 @@ class EmailErrorLoggingTests(SimpleTestCase):
         self.assertIn('timed out', message)
 
     def test_error_classification(self):
+        import errno
         import socket
         from smtplib import SMTPAuthenticationError, SMTPConnectError
 
@@ -136,5 +137,11 @@ class EmailErrorLoggingTests(SimpleTestCase):
         self.assertEqual(classify_error(socket.timeout('timed out')), 'smtp_timeout')
         self.assertEqual(
             classify_error(ConnectionRefusedError(111, 'Connection refused')), 'smtp_connection'
+        )
+        self.assertEqual(
+            classify_error(OSError(errno.ENETUNREACH, 'Network is unreachable')), 'smtp_connection'
+        )
+        self.assertEqual(
+            classify_error(OSError(errno.ETIMEDOUT, 'timed out')), 'smtp_timeout'
         )
         self.assertEqual(classify_error(ValueError('bad')), 'delivery_error')

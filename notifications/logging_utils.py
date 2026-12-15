@@ -8,6 +8,7 @@ table.  Every email code path funnels its exceptions through these helpers.
 from __future__ import annotations
 
 import logging
+import errno
 import socket
 from smtplib import (
     SMTPAuthenticationError,
@@ -52,6 +53,12 @@ def classify_error(error: BaseException) -> str:
         return 'smtp_connection'
     if isinstance(error, (ConnectionRefusedError, ConnectionResetError, ConnectionAbortedError)):
         return 'smtp_connection'
+    if isinstance(error, OSError) and error.errno in {
+        errno.ECONNREFUSED, errno.ENETUNREACH, errno.EHOSTUNREACH, errno.ECONNRESET,
+    }:
+        return 'smtp_connection'
+    if isinstance(error, OSError) and error.errno == errno.ETIMEDOUT:
+        return 'smtp_timeout'
     if isinstance(error, (ConnectionError, socket.timeout, TimeoutError)):
         return 'smtp_timeout'
     if isinstance(error, (SMTPRecipientsRefused, SMTPSenderRefused)):

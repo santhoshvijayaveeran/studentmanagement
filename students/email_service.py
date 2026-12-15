@@ -33,16 +33,43 @@ def send_notification_email(notification):
         subject = notification.subject
         text_content = notification.message
         
-        # Try to render HTML template if available
+        # Render the Sanza University notification design.  Academic records
+        # use the examination template; all other categories use the student
+        # notification design.
         try:
+            portal_url = f"{settings.FRONTEND_BASE_URL.rstrip('/')}/notifications/"
+            exam_types = {'grade_released', 'academic_warning', 'transcript_available'}
+            template_name = (
+                'notifications/emails/examination_results.html'
+                if notification.notification_type in exam_types
+                else 'notifications/emails/student_notification.html'
+            )
             context = {
                 'recipient_name': notification.recipient.get_full_name() or notification.recipient.username,
+                'student_name': notification.recipient.get_full_name() or notification.recipient.username,
                 'subject': subject,
+                'title': subject,
                 'message': notification.message,
                 'notification_type': notification.get_notification_type_display(),
+                'notification_category': notification.get_notification_type_display(),
+                'notification_id': str(notification.pk),
+                'notification_date': notification.created_at.strftime('%d %B %Y'),
+                'notification_portal_url': portal_url,
+                'examination_portal_url': portal_url,
+                'cta_url': portal_url,
+                'cta_label': 'OPEN THE STUDENT PORTAL',
+                'examination_name': subject,
+                'result_status': 'Published' if notification.notification_type != 'academic_warning' else 'Review',
             }
-            html_content = render_to_string('email_notifications/notification_email.html', context)
+            if notification.related_grade_id:
+                grade = notification.related_grade
+                context.update({
+                    'examination_name': f'{grade.enrollment.course.code} — {grade.enrollment.course.name}',
+                    'result_status': 'Published',
+                })
+            html_content = render_to_string(template_name, context)
         except (TemplateDoesNotExist, TemplateSyntaxError):
+            logger.exception('Email template could not be rendered for notification %s', notification.pk)
             html_content = None
         
         # Send email

@@ -1,0 +1,108 @@
+{% extends "notifications/emails/base.html" %}
+{% block title %}Official Admission Offer — {{ institution_name|default:"Sanza University" }}{% endblock %}
+{% block eyebrow %}Official Admission Communication{% endblock %}
+{% block office_name %}Office of Admissions &amp; Enrolment{% endblock %}
+{% block heading %}OFFICIAL ADMISSION OFFER{% endblock %}
+{% block subheading %}
+<p style="margin:0 0 20px 0; display:inline-block; padding-bottom:4px; border-bottom:2px solid #C5A45D; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:17px; line-height:24px; font-weight:600; color:#234F7D;">
+  Congratulations on Your Admission!
+</p>
+{% endblock %}
+
+{% block content %}
+{% with student_display=student_name|default:"" %}
+<p style="margin:0 0 12px 0; font-size:15px; line-height:24px; font-weight:600; color:#102B4E;">
+  Dear {% firstof student_display recipient_name "Applicant" %},
+</p>
+<p style="margin:0 0 12px 0; font-size:15px; line-height:24px; color:#202B3C;">
+  Following a comprehensive review of your academic credentials and entrance assessment, the Admissions Committee of <strong>{{ institution_name|default:"SANZA UNIVERSITY" }}</strong> is pleased to offer you formal admission for the upcoming academic session.
+</p>
+<p style="margin:0 0 22px 0; font-size:14px; line-height:22px; color:#475569;">
+  Your selection reflects our confidence in your academic potential and your alignment with our standards of scholarship, innovation, and leadership.
+</p>
+
+<!-- Admission information card -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#EAF1F9; border:1px solid #C5A45D; border-radius:6px;">
+  <tr>
+    <td style="background-color:#102B4E; padding:12px 18px; border-bottom:2px solid #C5A45D;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+        <tr>
+          <td style="font-family:'Inter', Arial, Helvetica, sans-serif; font-size:12px; font-weight:700; color:#FFFFFF; letter-spacing:0.8px; text-transform:uppercase;">Admission Offer Summary</td>
+          <td align="right">
+            <span style="display:inline-block; padding:3px 8px; background-color:#C5A45D; color:#102B4E; font-size:10px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase; border-radius:3px;">Offer Confirmed</span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:8px 18px 12px 18px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="font-family:'Inter', Arial, Helvetica, sans-serif; font-size:14px; line-height:20px;">
+        {% include "notifications/emails/partials/_detail_row.html" with label="Student Name" value=student_display value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Application ID" value=application_id value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Programme Name" value=programme_name value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Department" value=department %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Academic Year" value=academic_year %}
+        <tr>
+          <td class="stack-col" width="42%" style="padding:10px 0; border-bottom:1px solid #DCE4EE; font-size:14px; line-height:20px; color:#475569; font-weight:500; vertical-align:top;">Admission Status</td>
+          <td class="stack-col" width="58%" style="padding:10px 0; border-bottom:1px solid #DCE4EE; vertical-align:top;">
+            <span style="display:inline-block; padding:2px 8px; background-color:#E8D7A6; border:1px solid #C5A45D; color:#102B4E; font-size:12px; font-weight:600; border-radius:3px;">{{ admission_status|default:"Offered" }}</span>
+          </td>
+        </tr>
+        {% include "notifications/emails/partials/_detail_row.html" with label="Admission Deadline" value=admission_deadline value_weight="700" value_color="#102B4E" %}
+      </table>
+    </td>
+  </tr>
+</table>
+
+<!-- Next steps -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid #DCE4EE; margin-top:24px;">
+  <tr>
+    <td style="padding-top:20px;">
+      <h3 style="margin:0 0 14px 0; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:19px; line-height:26px; font-weight:700; color:#102B4E;">Next Steps &amp; Enrolment Instructions</h3>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:14px 16px; background-color:#F3F6FA; border:1px solid #DCE4EE; border-radius:4px;">
+      <p style="margin:0 0 4px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.5px;">1. Admission Acceptance</p>
+      <p style="margin:0; font-size:14px; line-height:21px; color:#202B3C;">Log in to the Admissions Portal using your Application ID to accept this offer formally before {{ admission_deadline|default:"the stated deadline" }}.</p>
+    </td>
+  </tr>
+  <tr><td style="height:10px; font-size:0; line-height:0;">&nbsp;</td></tr>
+  <tr>
+    <td style="padding:14px 16px; background-color:#F3F6FA; border:1px solid #DCE4EE; border-radius:4px;">
+      <p style="margin:0 0 4px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.5px;">2. Document Submission &amp; Verification</p>
+      <p style="margin:0; font-size:14px; line-height:21px; color:#202B3C;">Upload scanned copies of your qualifying mark sheets, Transfer Certificate, Migration Certificate, and Government Photo ID.</p>
+    </td>
+  </tr>
+  <tr><td style="height:10px; font-size:0; line-height:0;">&nbsp;</td></tr>
+  <tr>
+    <td style="padding:14px 16px; background-color:#F3F6FA; border:1px solid #DCE4EE; border-radius:4px;">
+      <p style="margin:0 0 4px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.5px;">3. Tuition Fee Payment</p>
+      <p style="margin:0; font-size:14px; line-height:21px; color:#202B3C;">Remit the first-semester enrolment fee via NEFT/RTGS or the University Payment Gateway upon accepting the offer.</p>
+    </td>
+  </tr>
+  <tr><td style="height:10px; font-size:0; line-height:0;">&nbsp;</td></tr>
+  <tr>
+    <td style="padding:14px 16px; background-color:#EAF1F9; border:1px solid #DCE4EE; border-radius:4px;">
+      <p style="margin:0 0 4px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.5px;">4. Admissions Office Contact</p>
+      <p style="margin:0; font-size:14px; line-height:21px; color:#475569;">Contact <strong style="color:#102B4E;">{% firstof admissions_email support_email "admissions@sanzauniversity.edu" %}</strong> or <strong style="color:#102B4E;">{% firstof admissions_phone institution_phone "+91 XXXXXXXXXX" %}</strong> (Mon–Sat, 9:00 AM – 5:00 PM IST).</p>
+    </td>
+  </tr>
+</table>
+{% endwith %}
+{% endblock %}
+
+{% block cta %}
+{% if admission_confirmation_url %}
+{% include "notifications/emails/partials/_button.html" with url=admission_confirmation_url label="CONFIRM YOUR ADMISSION" %}
+{% elif cta_url %}
+{% include "notifications/emails/partials/_button.html" with url=cta_url label="CONFIRM YOUR ADMISSION" %}
+{% elif site_url %}
+{% include "notifications/emails/partials/_button.html" with url=site_url label="OPEN THE ADMISSIONS PORTAL" %}
+{% endif %}
+{% endblock %}
+
+{% block signature %}
+{% include "notifications/emails/partials/_signature.html" with signature_closing="Sincerely," signature_name=signatory_name|default:"Dr. Meenakshi Sundaram" signature_role=signatory_role|default:"Director of Admissions" signature_org=signature_org|default:"Office of Admissions, Sanza University" %}
+{% endblock %}

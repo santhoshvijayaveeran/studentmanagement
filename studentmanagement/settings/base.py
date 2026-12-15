@@ -241,8 +241,28 @@ STORAGES = {
 
 # ==================== EMAIL / NOTIFICATION SYSTEM ====================
 
-# Branding and links used by HTML email templates.
-INSTITUTION_NAME = _clean(config('INSTITUTION_NAME', default='SANZA Univercity'))
+# Branding and links used by the Sanza University HTML email designs.
+INSTITUTION_NAME = _clean(config('INSTITUTION_NAME', default='SANZA UNIVERSITY'))
+INSTITUTION_SUBTITLE = _clean(
+    config('INSTITUTION_SUBTITLE', default='A Deemed-to-be University')
+)
+INSTITUTION_TAGLINE = _clean(
+    config('INSTITUTION_TAGLINE', default='Knowledge | Innovation | Excellence')
+)
+INSTITUTION_MOTTO = _clean(
+    config('INSTITUTION_MOTTO', default='Empowering Minds. Building a Better Tomorrow.')
+)
+INSTITUTION_ADDRESS = _clean(config('INSTITUTION_ADDRESS', default='Tamil Nadu, India'))
+INSTITUTION_PHONE = _clean(config('INSTITUTION_PHONE', default='+91 XXXXXXXXXX'))
+INSTITUTION_WEBSITE = _clean(
+    config('INSTITUTION_WEBSITE', default='https://www.sanzauniversity.edu')
+)
+INSTITUTION_WEBSITE_LABEL = _clean(
+    config('INSTITUTION_WEBSITE_LABEL', default='www.sanzauniversity.edu')
+)
+# Optional absolute URL for the emblem.  When empty, the bundled static emblem
+# is resolved against FRONTEND_BASE_URL at render time.
+EMAIL_LOGO_URL = _clean(config('EMAIL_LOGO_URL', default=''))
 SUPPORT_EMAIL = _clean(config('SUPPORT_EMAIL', default='')) or DEFAULT_FROM_EMAIL
 FRONTEND_BASE_URL = _clean(config('FRONTEND_BASE_URL', default='http://localhost:8000')).rstrip('/')
 EMAIL_TIMEOUT = config('EMAIL_TIMEOUT', default=30, cast=int)

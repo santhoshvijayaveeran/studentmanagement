@@ -12,7 +12,15 @@ from django.conf import settings
 from django.utils import timezone
 
 from .models import NotificationType
-from .services import notify_user, notify_users
+from .services import (
+    ADMINISTRATION_CIRCULAR_TEMPLATE,
+    ADMISSION_OFFER_TEMPLATE,
+    EXAMINATION_RESULTS_TEMPLATE,
+    FACULTY_COMMUNICATION_TEMPLATE,
+    STUDENT_NOTIFICATION_TEMPLATE,
+    notify_user,
+    notify_users,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -49,7 +57,7 @@ def welcome_user(user) -> None:
     role_label = user.get_role_display()
     notify_user(
         user,
-        f'Welcome to {getattr(settings, "INSTITUTION_NAME", "SANZA Univercity")}',
+        f'Welcome to {getattr(settings, "INSTITUTION_NAME", "SANZA UNIVERSITY")}',
         (
             f'Hello {_full_name(user)},\n\n'
             f'Your {role_label} account has been created successfully. '
@@ -59,7 +67,7 @@ def welcome_user(user) -> None:
         ),
         NotificationType.ACCOUNT,
         deduplication_key=f'welcome:{user.pk}',
-        template_name='notifications/emails/welcome.html',
+        template_name=STUDENT_NOTIFICATION_TEMPLATE,
         context={'cta_url': _site_url('/students/login/'), 'cta_label': 'Sign in'},
     )
 
@@ -86,11 +94,11 @@ def account_status(user, approved: bool, reason: str = '') -> None:
     if approved:
         title = 'Your account has been approved'
         message = 'Your account is now active. Welcome aboard!'
-        template = 'notifications/emails/account_approved.html'
+        template = STUDENT_NOTIFICATION_TEMPLATE
     else:
         title = 'Your account registration was not approved'
         message = reason or 'Please contact the administration office for more details.'
-        template = 'notifications/emails/account_rejected.html'
+        template = STUDENT_NOTIFICATION_TEMPLATE
     notify_user(
         user, title, message, NotificationType.ACCOUNT,
         deduplication_key=f'account-status:{user.pk}:{"approved" if approved else "rejected"}',
@@ -112,7 +120,7 @@ def attendance_absent(student, course, date, percentage: float | None = None) ->
         ),
         NotificationType.ATTENDANCE,
         deduplication_key=f'attendance:{student.pk}:{course.pk}:{date.isoformat()}:absent',
-        template_name='notifications/emails/attendance_alert.html',
+        template_name=STUDENT_NOTIFICATION_TEMPLATE,
     )
 
 
@@ -131,7 +139,7 @@ def low_attendance(student, course, percentage: float) -> None:
         deduplication_key=(
             f'low-attendance:{student.pk}:{course.pk}:{timezone.localdate():%G-W%V}'
         ),
-        template_name='notifications/emails/attendance_alert.html',
+        template_name=STUDENT_NOTIFICATION_TEMPLATE,
         context={'percentage': f'{percentage:.1f}', 'course_code': course.code},
     )
     notify_principals(
@@ -164,7 +172,7 @@ def enrollment_confirmed(enrollment) -> None:
         ),
         NotificationType.ACCOUNT,
         deduplication_key=f'enrollment:{enrollment.pk}',
-        template_name='notifications/emails/enrollment_confirmed.html',
+        template_name=STUDENT_NOTIFICATION_TEMPLATE,
         context={
             'course_code': course.code,
             'course_name': course.name,
@@ -196,10 +204,18 @@ def academic_warning(transcript) -> None:
             f'academic-standing:{student.pk}:{transcript.academic_standing}:'
             f'{today:%Y-%m}'
         ),
-        template_name='notifications/emails/academic_warning.html',
+        template_name=EXAMINATION_RESULTS_TEMPLATE,
         context={
             'standing': transcript.get_academic_standing_display(),
             'cumulative_gpa': str(transcript.cumulative_gpa),
+            'examination_name': 'Academic Standing Review',
+            'examination_date': today.strftime('%d %B %Y'),
+            'result_status': transcript.get_academic_standing_display(),
+            'instructions': [
+                f'Cumulative GPA: {transcript.cumulative_gpa}/4.0.',
+                f'Courses passed: {transcript.total_courses_passed}; courses failed: {transcript.total_courses_failed}.',
+                'Please meet with your academic advisor to discuss your progress.',
+            ],
         },
     )
 
@@ -218,11 +234,22 @@ def grade_released(grade) -> None:
         ),
         NotificationType.EXAM,
         deduplication_key=f'grade:{grade.pk}:{getattr(grade, "released_date", None)}',
-        template_name='notifications/emails/exam_result.html',
+        template_name=EXAMINATION_RESULTS_TEMPLATE,
         context={
             'course_code': course.code,
             'grade': grade.grade or '—',
             'percentage': f'{grade.get_percentage():.1f}',
+            'examination_name': f'{course.code} — {course.name}',
+            'examination_date': (
+                grade.released_date.strftime('%d %B %Y')
+                if getattr(grade, 'released_date', None) else timezone.localdate().strftime('%d %B %Y')
+            ),
+            'result_status': 'Published',
+            'instructions': [
+                f'Your grade for {course.code} is {grade.grade or "—"}.',
+                f'Percentage: {grade.get_percentage():.1f}%.',
+                'Sign in to the Examination Portal to view your complete statement of marks.',
+            ],
         },
     )
 
@@ -241,7 +268,7 @@ def fee_paid(fee) -> None:
         ),
         NotificationType.FEE,
         deduplication_key=f'fee-paid:{fee.pk}:{fee.payment_date or timezone.localdate()}',
-        template_name='notifications/emails/fee_payment_success.html',
+        template_name=STUDENT_NOTIFICATION_TEMPLATE,
     )
 
 
@@ -268,8 +295,18 @@ def fee_reminder(fee, days_until_due: int) -> None:
         ),
         NotificationType.FEE,
         deduplication_key=f'fee-reminder:{fee.pk}:{fee.due_date.isoformat()}',
-        template_name='notifications/emails/fee_reminder.html',
-        context={'amount': str(fee.amount), 'due_date': fee.due_date.isoformat()},
+        template_name=STUDENT_NOTIFICATION_TEMPLATE,
+        context={
+            'amount': str(fee.amount),
+            'due_date': fee.due_date.isoformat(),
+            'important_deadline': fee.due_date.strftime('%d %B %Y'),
+            'notification_category': fee.get_fee_type_display(),
+            'instructions': [
+                f'Amount due: {fee.amount}.',
+                f'Outstanding balance: {fee.outstanding_amount}.',
+                'Complete the payment before the due date to avoid late fees.',
+            ],
+        },
     )
 
 
@@ -287,12 +324,20 @@ def exam_published(exam) -> None:
             f'{exam.date:%B %d, %Y} from {exam.start_time:%H:%M} to {exam.end_time:%H:%M}.'
         ),
         NotificationType.EXAM,
-        template_name='notifications/emails/exam_schedule.html',
+        template_name=EXAMINATION_RESULTS_TEMPLATE,
         context={
             'course_code': course.code,
             'exam_date': exam.date.isoformat(),
             'start_time': exam.start_time.strftime('%H:%M'),
             'end_time': exam.end_time.strftime('%H:%M'),
+            'examination_name': f'{course.code} — {exam.get_exam_type_display()}',
+            'examination_date': exam.date.strftime('%d %B %Y'),
+            'result_status': 'Scheduled',
+            'instructions': [
+                f'Examination venue and seating will be published on the Examination Portal.',
+                f'Reporting time: {exam.start_time.strftime("%H:%M")} ({exam.date.strftime("%d %B %Y")}).',
+                'Please arrive at the examination venue at least 15 minutes early.',
+            ],
         },
     )
 
@@ -329,7 +374,7 @@ def leave_status(leave) -> None:
         ),
         NotificationType.LEAVE,
         deduplication_key=f'leave:{leave.pk}:{leave.status}',
-        template_name='notifications/emails/leave_status.html',
+        template_name=STUDENT_NOTIFICATION_TEMPLATE,
         context={'status': leave.get_status_display()},
     )
 
@@ -346,7 +391,7 @@ def password_changed(user) -> None:
         ),
         NotificationType.SECURITY,
         deduplication_key=f'password-changed:{user.pk}:{timezone.now().isoformat()}',
-        template_name='notifications/emails/password_changed.html',
+        template_name=STUDENT_NOTIFICATION_TEMPLATE,
     )
 
 
@@ -358,7 +403,7 @@ def security_alert(user, title: str, message: str, *, key: str = '') -> None:
         message,
         NotificationType.SECURITY,
         deduplication_key=key,
-        template_name='notifications/emails/password_changed.html',
+        template_name=STUDENT_NOTIFICATION_TEMPLATE,
     )
 
 
@@ -371,8 +416,113 @@ def send_announcement(users, title: str, message: str, sender=None) -> list:
     }
     return notify_users(
         users, title, message, notification_type,
-        template_name='notifications/emails/announcement.html',
+        template_name=ADMINISTRATION_CIRCULAR_TEMPLATE,
         context=context,
+    )
+
+
+def admission_offer(
+    user,
+    *,
+    application_id: str = '',
+    programme_name: str = '',
+    department: str = '',
+    academic_year: str = '',
+    admission_status: str = 'Offered',
+    admission_deadline: str = '',
+    confirmation_url: str = '',
+) -> None:
+    """Send the formal admission offer design to an applicant."""
+    notify_user(
+        user,
+        'Official Admission Offer',
+        (
+            f'Congratulations. Sanza University is pleased to offer you admission'
+            f' for the {academic_year or "upcoming"} academic session.'
+        ),
+        NotificationType.ACCOUNT,
+        deduplication_key=f'admission-offer:{user.pk}:{application_id}',
+        template_name=ADMISSION_OFFER_TEMPLATE,
+        context={
+            'application_id': application_id,
+            'programme_name': programme_name,
+            'department': department,
+            'academic_year': academic_year,
+            'admission_status': admission_status,
+            'admission_deadline': admission_deadline,
+            'admission_confirmation_url': confirmation_url or _site_url('/students/login/'),
+        },
+    )
+
+
+def faculty_communication(
+    user,
+    title: str,
+    message: str,
+    *,
+    reference_number: str = '',
+    issuing_authority: str = 'The Registrar, Sanza University',
+    issue_date: str = '',
+    document_url: str = '',
+    directives: list[str] | None = None,
+) -> None:
+    """Send a formal communication to a faculty or staff member."""
+    notify_user(
+        user,
+        title,
+        message,
+        NotificationType.ANNOUNCEMENT,
+        deduplication_key=f'faculty-communication:{user.pk}:{reference_number or title}',
+        template_name=FACULTY_COMMUNICATION_TEMPLATE,
+        context={
+            'reference_number': reference_number,
+            'issuing_authority': issuing_authority,
+            'issue_date': issue_date or timezone.localdate().strftime('%d %B %Y'),
+            'official_document_url': document_url or _site_url('/notifications/'),
+            'directives': directives or [],
+        },
+    )
+
+
+def administration_circular(
+    users,
+    title: str,
+    message: str,
+    *,
+    recipient_group: str = 'All Members of the University Community',
+    circular_number: str = '',
+    issuing_department: str = 'Central Administration & Governance',
+    issuing_authority: str = 'Office of the Registrar',
+    issue_date: str = '',
+    effective_date: str = '',
+    response_deadline: str = '',
+    document_url: str = '',
+    signatory_name: str = '',
+    signatory_role: str = '',
+    instructions: list[str] | None = None,
+) -> list:
+    """Send an official administrative circular to a group of users."""
+    return notify_users(
+        users,
+        title,
+        message,
+        NotificationType.ANNOUNCEMENT,
+        template_name=ADMINISTRATION_CIRCULAR_TEMPLATE,
+        context={
+            'recipient_group': recipient_group,
+            'circular_number': circular_number,
+            'reference_id': circular_number,
+            'issuing_department': issuing_department,
+            'issuing_authority': issuing_authority,
+            'issue_date': issue_date or timezone.localdate().strftime('%d %B %Y'),
+            'effective_date': effective_date,
+            'response_deadline': response_deadline,
+            'circular_body_content': message,
+            'circular_document_url': document_url or _site_url('/notifications/'),
+            'signatory_name': signatory_name,
+            'signatory_role': signatory_role,
+            'instructions': instructions or [],
+        },
     )
 
 

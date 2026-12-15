@@ -67,7 +67,7 @@ class NotificationModelTests(TestCase):
         log = EmailLog.objects.create(
             recipient_email='model@test.edu',
             subject='Test',
-            template_name='notifications/emails/welcome.html',
+            template_name='notifications/emails/student_notification.html',
         )
         self.assertEqual(log.status, EmailLog.Status.PENDING)
         self.assertEqual(log.attempts, 0)
@@ -84,7 +84,7 @@ class NotificationServiceTests(TestCase):
     def test_send_notification_creates_log_and_sends_email(self):
         notification = send_notification(
             self.user, 'Welcome', 'Welcome aboard', NotificationType.ACCOUNT,
-            template_name='notifications/emails/welcome.html',
+            template_name='notifications/emails/student_notification.html',
         )
         self.assertIsNotNone(notification.pk)
         log = EmailLog.objects.get(notification=notification)
@@ -125,11 +125,11 @@ class NotificationServiceTests(TestCase):
     def test_notify_user_uses_html_template(self):
         notify_user(
             self.user, 'HTML Mail', 'Hello HTML', NotificationType.ANNOUNCEMENT,
-            template_name='notifications/emails/announcement.html',
+            template_name='notifications/emails/student_notification.html',
         )
         self.assertEqual(len(mail.outbox), 1)
         self.assertTrue(mail.outbox[0].alternatives)
-        self.assertIn('<!DOCTYPE html>', mail.outbox[0].alternatives[0][0])
+        self.assertIn('<!DOCTYPE html', mail.outbox[0].alternatives[0][0])
 
 
 @override_settings(**TEST_SETTINGS)
@@ -148,7 +148,7 @@ class EmailTaskTests(TestCase):
             notification=notification,
             recipient_email=self.user.email,
             subject=notification.title,
-            template_name='notifications/emails/welcome.html',
+            template_name='notifications/emails/student_notification.html',
             context_data={
                 'recipient_name': 'Task User',
                 'title': 'Task',
@@ -310,7 +310,7 @@ class NotificationViewTests(TestCase):
         log = EmailLog.objects.create(
             recipient_email=self.user.email,
             subject='Retry',
-            template_name='notifications/emails/welcome.html',
+            template_name='notifications/emails/student_notification.html',
             status=EmailLog.Status.FAILED,
             context_data={'message': 'x', 'recipient_name': 'User'},
         )

@@ -1,0 +1,82 @@
+{% extends "notifications/emails/base.html" %}
+{% block title %}Official Student Notification — {{ institution_name|default:"Sanza University" }}{% endblock %}
+{% block eyebrow %}Student Affairs Notice{% endblock %}
+{% block office_name %}Department of Student Affairs{% endblock %}
+{% block heading %}OFFICIAL STUDENT NOTIFICATION{% endblock %}
+{% block subheading %}
+<p style="margin:0 0 20px 0; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:16px; font-weight:600; color:#234F7D;">Important University Announcement</p>
+{% endblock %}
+
+{% block content %}
+{% with student_display=student_name|default:"" notice_id=notification_id|default:"" notification_date_display=notification_date|default:"" category=notification_category|default:"" subject_display=subject|default:"" body=notification_message_body|default:"" deadline=important_deadline|default:"" %}
+<p style="margin:0 0 12px 0; font-size:15px; line-height:24px; font-weight:600; color:#102B4E;">Dear {% firstof student_display recipient_name "Student" %},</p>
+<p style="margin:0 0 22px 0; font-size:15px; line-height:24px; color:#202B3C;">
+  Please take note of the following official university notification issued by the Department of Student Affairs. All enrolled students within the specified academic cohorts are advised to review the details and complete the required actions within the stipulated timeline.
+</p>
+
+<!-- Notification metadata card -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#F3F6FA; border:1px solid #DCE4EE; border-radius:6px;">
+  <tr>
+    <td style="background-color:#173D68; padding:10px 18px; border-bottom:2px solid #C5A45D; font-family:'Inter', Arial, Helvetica, sans-serif; font-size:12px; font-weight:700; color:#FFFFFF; letter-spacing:0.8px; text-transform:uppercase;">Notification Metadata</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 18px 12px 18px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="font-family:'Inter', Arial, Helvetica, sans-serif; font-size:14px; line-height:20px;">
+        {% include "notifications/emails/partials/_detail_row.html" with label="Notification ID" value=notice_id value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Notification Date" value=notification_date_display %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Department" value=department %}
+        <tr>
+          <td class="stack-col" width="42%" style="padding:10px 0; border-bottom:1px solid #DCE4EE; font-size:14px; line-height:20px; color:#475569; font-weight:500; vertical-align:top;">Notification Category</td>
+          <td class="stack-col" width="58%" style="padding:10px 0; border-bottom:1px solid #DCE4EE; vertical-align:top;">
+            <span style="display:inline-block; padding:2px 8px; background-color:#EAF1F9; color:#102B4E; font-size:12px; font-weight:600; border-radius:3px;">{{ category|default:"General" }}</span>
+          </td>
+        </tr>
+        {% include "notifications/emails/partials/_detail_row.html" with label="Subject" value=subject_display value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Important Deadline" value=deadline value_weight="700" value_color="#102B4E" %}
+      </table>
+    </td>
+  </tr>
+</table>
+
+<!-- Announcement details -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:20px; background-color:#EAF1F9; border:1px solid #C5A45D; border-radius:6px;">
+  <tr>
+    <td style="padding:18px;">
+      <h3 style="margin:0 0 10px 0; padding-bottom:8px; border-bottom:1px solid #DCE4EE; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:19px; font-weight:700; color:#102B4E;">Official Announcement Details</h3>
+      {% firstof body message "Please refer to the student portal for the complete notification." as body_text %}
+      <p style="margin:0 0 14px 0; font-size:14px; line-height:22px; color:#202B3C;">{{ body_text|linebreaksbr }}</p>
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#FFFFFF; border:1px solid #DCE4EE; border-radius:4px;">
+        <tr>
+          <td style="padding:14px 16px;">
+            <p style="margin:0 0 8px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.6px;">Important Instructions for Students</p>
+            {% if instructions %}
+              {% for instruction in instructions %}
+              <p style="margin:0 0 6px 0; font-size:14px; line-height:20px; color:#202B3C;">&bull; {{ instruction }}</p>
+              {% endfor %}
+            {% else %}
+              <p style="margin:0 0 6px 0; font-size:14px; line-height:20px; color:#202B3C;">&bull; Review the complete notification and take the required action before the stated deadline.</p>
+              <p style="margin:0 0 6px 0; font-size:14px; line-height:20px; color:#202B3C;">&bull; Retain a copy of this communication for your academic records.</p>
+              <p style="margin:0; font-size:14px; line-height:20px; color:#202B3C;">&bull; Contact the Department of Student Affairs if you require clarification.</p>
+            {% endif %}
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+{% endwith %}
+{% endblock %}
+
+{% block cta %}
+{% if notification_portal_url %}
+{% include "notifications/emails/partials/_button.html" with url=notification_portal_url label=cta_label|default:"VIEW OFFICIAL NOTIFICATION" %}
+{% elif cta_url %}
+{% include "notifications/emails/partials/_button.html" with url=cta_url label=cta_label|default:"VIEW OFFICIAL NOTIFICATION" %}
+{% elif site_url %}
+{% include "notifications/emails/partials/_button.html" with url=site_url label=cta_label|default:"OPEN THE PORTAL" %}
+{% endif %}
+{% endblock %}
+
+{% block signature %}
+{% include "notifications/emails/partials/_signature.html" with signature_closing="Issued in the interest of students," signature_name=signatory_name|default:"Prof. R. Venkateswaran" signature_role=signatory_role|default:"Dean of Student Affairs" signature_org=signature_org|default:"Department of Student Affairs, Sanza University" %}
+{% endblock %}

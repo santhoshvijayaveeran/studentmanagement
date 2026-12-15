@@ -1,0 +1,78 @@
+{% extends "notifications/emails/base.html" %}
+{% block title %}University Administration Circular — {{ institution_name|default:"Sanza University" }}{% endblock %}
+{% block eyebrow_style %}background-color:#102B4E; border:1px solid #C5A45D;{% endblock %}
+{% block eyebrow_color %}#FFFFFF{% endblock %}
+{% block eyebrow %}Institutional Administrative Order{% endblock %}
+{% block office_name %}University Administration{% endblock %}
+{% block heading %}OFFICIAL ADMINISTRATIVE CIRCULAR{% endblock %}
+{% block subheading %}
+<p style="margin:0 0 20px 0; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:16px; font-weight:600; color:#234F7D;">University Administration</p>
+{% endblock %}
+
+{% block content %}
+{% with recipient_display=recipient_group|default:"" circular_subject=subject|default:"" circular_body=circular_body_content|default:"" %}
+{% firstof circular_body message "Please refer to the attached official circular for complete details." as circular_body_text %}
+{% firstof circular_subject title "Official University Circular" as circular_subject_text %}
+<p style="margin:0 0 12px 0; font-size:15px; line-height:24px; font-weight:600; color:#102B4E;">To {% firstof recipient_display recipient_name "All Members of the University Community" %},</p>
+<p style="margin:0 0 22px 0; font-size:15px; line-height:24px; color:#202B3C;">
+  By direction of the University Administration, the following official circular is promulgated for immediate institutional compliance across all academic schools, research centres, and administrative divisions of <strong>{{ institution_name|default:"SANZA UNIVERSITY" }}</strong>.
+</p>
+
+<!-- Circular metadata card -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#F3F6FA; border:1px solid #DCE4EE; border-radius:6px;">
+  <tr>
+    <td style="background-color:#102B4E; padding:10px 18px; border-bottom:2px solid #C5A45D; font-family:'Inter', Arial, Helvetica, sans-serif; font-size:12px; font-weight:700; color:#FFFFFF; letter-spacing:0.8px; text-transform:uppercase;">Circular Particulars</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 18px 12px 18px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="font-family:'Inter', Arial, Helvetica, sans-serif; font-size:14px; line-height:20px;">
+        {% include "notifications/emails/partials/_detail_row.html" with label="Circular Number" value=circular_number value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Reference ID" value=reference_id %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Issuing Department" value=issuing_department %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Issuing Authority" value=issuing_authority|default:"Office of the Registrar" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Issue Date" value=issue_date %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Effective Date" value=effective_date value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Subject" value=circular_subject_text value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Response Deadline" value=response_deadline value_weight="700" value_color="#102B4E" %}
+      </table>
+    </td>
+  </tr>
+</table>
+
+<!-- Circular body -->
+<h3 style="margin:22px 0 10px 0; padding-bottom:8px; border-bottom:1px solid #DCE4EE; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:19px; font-weight:700; color:#102B4E;">Circular Details</h3>
+<p style="margin:0 0 14px 0; font-size:14px; line-height:22px; color:#202B3C;">{{ circular_body_text|linebreaksbr }}</p>
+
+<!-- Compliance requirements -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#EAF1F9; border:1px solid #C5A45D; border-radius:6px;">
+  <tr>
+    <td style="padding:14px 16px;">
+      <p style="margin:0 0 8px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.6px;">Instructions &amp; Compliance Requirements</p>
+      {% if instructions %}
+        {% for instruction in instructions %}
+        <p style="margin:0 0 6px 0; font-size:14px; line-height:21px; color:#202B3C;">{{ forloop.counter }}. {{ instruction }}</p>
+        {% endfor %}
+      {% else %}
+        <p style="margin:0 0 6px 0; font-size:14px; line-height:21px; color:#202B3C;">1. Submit verified departmental records via the Administration Portal on or before {{ response_deadline|default:"the stated deadline" }}.</p>
+        <p style="margin:0 0 6px 0; font-size:14px; line-height:21px; color:#202B3C;">2. Ensure all statutory committee minutes carry digital countersignatures from the respective Dean or Head of Department.</p>
+        <p style="margin:0; font-size:14px; line-height:21px; color:#202B3C;">3. Report any operational exceptions in writing to the Office of the Registrar within three working days.</p>
+      {% endif %}
+    </td>
+  </tr>
+</table>
+{% endwith %}
+{% endblock %}
+
+{% block cta %}
+{% if circular_document_url %}
+{% include "notifications/emails/partials/_button.html" with url=circular_document_url label=cta_label|default:"VIEW OFFICIAL CIRCULAR" %}
+{% elif cta_url %}
+{% include "notifications/emails/partials/_button.html" with url=cta_url label=cta_label|default:"VIEW OFFICIAL CIRCULAR" %}
+{% elif site_url %}
+{% include "notifications/emails/partials/_button.html" with url=site_url label=cta_label|default:"OPEN THE PORTAL" %}
+{% endif %}
+{% endblock %}
+
+{% block signature %}
+{% include "notifications/emails/partials/_signature.html" with signature_closing="Issued by Authority," signature_name=signatory_name|default:"Dr. K. Natarajan" signature_role=signatory_role|default:"Registrar" signature_org=signature_org|default:"Sanza University — Tamil Nadu, India" %}
+{% endblock %}

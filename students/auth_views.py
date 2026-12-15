@@ -64,7 +64,7 @@ def _client_key(request) -> str:
 def _reset_email_context() -> dict:
     base = getattr(settings, 'FRONTEND_BASE_URL', '').rstrip('/')
     return {
-        'institution_name': getattr(settings, 'INSTITUTION_NAME', 'SANZA Univercity'),
+        'institution_name': getattr(settings, 'INSTITUTION_NAME', 'SANZA UNIVERSITY'),
         'support_email': getattr(settings, 'SUPPORT_EMAIL', settings.DEFAULT_FROM_EMAIL),
         'current_year': timezone.now().year,
         'site_unsubscribe_url': f'{base}/notifications/preferences/',
@@ -82,7 +82,7 @@ class RateLimitedPasswordResetView(auth_views.PasswordResetView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['institution_name'] = getattr(
-            settings, 'INSTITUTION_NAME', 'SANZA Univercity'
+            settings, 'INSTITUTION_NAME', 'SANZA UNIVERSITY'
         )
         return context
 

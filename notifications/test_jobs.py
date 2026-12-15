@@ -44,7 +44,7 @@ class RetryAndRecoveryTests(TestCase):
         log = EmailLog.objects.create(
             recipient_email='retry@example.edu',
             subject='Retry me',
-            template_name='notifications/emails/welcome.html',
+            template_name='notifications/emails/student_notification.html',
             status=EmailLog.Status.FAILED,
             attempts=5,
             error_message='temporary failure',
@@ -58,7 +58,7 @@ class RetryAndRecoveryTests(TestCase):
         log = EmailLog.objects.create(
             recipient_email='stuck@example.edu',
             subject='Stuck email',
-            template_name='notifications/emails/welcome.html',
+            template_name='notifications/emails/student_notification.html',
             status=EmailLog.Status.PROCESSING,
             attempts=1,
         )

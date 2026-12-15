@@ -88,7 +88,7 @@ synchronous execution. Set `NOTIFICATIONS_ASYNC_EMAIL=True` in production.
 | `DEFAULT_FROM_EMAIL` | `noreply@example.com` | Must be a verified sender |
 | `SUPPORT_EMAIL` | `DEFAULT_FROM_EMAIL` | Shown in email footer |
 | `FRONTEND_BASE_URL` | `http://localhost:8000` | Used in CTA links |
-| `INSTITUTION_NAME` | `SANZA Univercity` | Email branding |
+| `INSTITUTION_NAME` | `SANZA UNIVERSITY` | Email branding |
 | `NOTIFICATIONS_ASYNC_EMAIL` | `False` | `True` routes via Celery |
 | `NOTIFICATIONS_MAX_EMAIL_ATTEMPTS` | `5` | Bounded retry limit |
 | `NOTIFICATIONS_MAX_BULK_RECIPIENTS` | `500` | Bulk recipient safety cap |
@@ -118,7 +118,7 @@ EMAIL_PORT=587
 EMAIL_USE_TLS=True
 EMAIL_HOST_USER=your-account@gmail.com
 EMAIL_HOST_PASSWORD=the-16-character-app-password
-DEFAULT_FROM_EMAIL=SANZA Univercity <your-account@gmail.com>
+DEFAULT_FROM_EMAIL=SANZA UNIVERSITY <your-account@gmail.com>
 ```
 
 Gmail has daily sending limits; do not use it for large production volumes.
@@ -131,7 +131,7 @@ EMAIL_PORT=587
 EMAIL_USE_TLS=True
 EMAIL_HOST_USER=your-brevo-smtp-login
 EMAIL_HOST_PASSWORD=your-brevo-smtp-key
-DEFAULT_FROM_EMAIL=SANZA Univercity <no-reply@your-verified-domain.edu>
+DEFAULT_FROM_EMAIL=SANZA UNIVERSITY <no-reply@your-verified-domain.edu>
 ```
 
 ### SendGrid
@@ -142,7 +142,7 @@ EMAIL_PORT=587
 EMAIL_USE_TLS=True
 EMAIL_HOST_USER=apikey
 EMAIL_HOST_PASSWORD=your-sendgrid-api-key
-DEFAULT_FROM_EMAIL=SANZA Univercity <no-reply@your-verified-domain.edu>
+DEFAULT_FROM_EMAIL=SANZA UNIVERSITY <no-reply@your-verified-domain.edu>
 ```
 
 ### Production sender authentication
@@ -251,7 +251,7 @@ notify_user(
     'We received your payment.',
     NotificationType.FEE,
     deduplication_key=f'fee-paid:{fee.pk}',
-    template_name='notifications/emails/fee_payment_success.html',
+    template_name='notifications/emails/student_notification.html',
 )
 ```
 
@@ -296,8 +296,28 @@ user's email preferences.
 The repository does not currently contain assignment, complaint or timetable
 publication models with a stable business workflow, so those events are
 documented as dependencies rather than invented relationships. The
-`notifications/emails/assignment_created.html` template and the `ASSIGNMENT`
-type are ready to use once an assignment model/event is added.
+`ASSIGNMENT` notification type maps to the reusable
+`notifications/emails/student_notification.html` design and is ready to use
+once an assignment model/event is added.
+
+### Sanza University email designs
+
+Every outgoing email uses one of five table-based, inline-CSS designs from the
+Sanza University email system:
+
+| Design | Template | Typical use |
+|---|---|---|
+| Admission offer | `notifications/emails/admission_offer.html` | Admission offers and enrolment instructions |
+| Student notification | `notifications/emails/student_notification.html` | Account, attendance, assignment, fee, leave, security and student announcements |
+| Examination and results | `notifications/emails/examination_results.html` | Exam schedules, result publication and academic standing |
+| Faculty communication | `notifications/emails/faculty_communication.html` | Faculty/staff official communications |
+| Administration circular | `notifications/emails/administration_circular.html` | Principal announcements and institutional circulars |
+
+Shared branding, header, footer, CTA and detail-row partials live under
+`notifications/templates/notifications/emails/partials/`. The bundled emblem is
+served from `notifications/static/notifications/img/sanza-university-emblem.png`;
+set `EMAIL_LOGO_URL` to an absolute CDN URL when the static host is not reachable
+from email clients.
 
 ---
 

@@ -16,6 +16,7 @@ from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives
 from django.core.validators import validate_email
 from django.db import IntegrityError, transaction
+from django.templatetags.static import static
 from django.template.loader import render_to_string
 from django.utils import timezone
 from django.utils.html import strip_tags
@@ -24,16 +25,28 @@ from .models import EmailLog, EmailPreference, Notification, NotificationType
 
 logger = logging.getLogger(__name__)
 
+# The five Sanza University email designs are the single source of truth for
+# every outgoing notification.  Legacy per-event template names are mapped onto
+# these designs so business-event code keeps working unchanged.
+STUDENT_NOTIFICATION_TEMPLATE = 'notifications/emails/student_notification.html'
+EXAMINATION_RESULTS_TEMPLATE = 'notifications/emails/examination_results.html'
+FACULTY_COMMUNICATION_TEMPLATE = 'notifications/emails/faculty_communication.html'
+ADMINISTRATION_CIRCULAR_TEMPLATE = 'notifications/emails/administration_circular.html'
+ADMISSION_OFFER_TEMPLATE = 'notifications/emails/admission_offer.html'
+
 DEFAULT_TEMPLATE_BY_TYPE = {
-    NotificationType.ACCOUNT: 'notifications/emails/welcome.html',
-    NotificationType.ATTENDANCE: 'notifications/emails/attendance_alert.html',
-    NotificationType.ASSIGNMENT: 'notifications/emails/assignment_created.html',
-    NotificationType.EXAM: 'notifications/emails/exam_schedule.html',
-    NotificationType.FEE: 'notifications/emails/fee_reminder.html',
-    NotificationType.LEAVE: 'notifications/emails/leave_status.html',
-    NotificationType.ANNOUNCEMENT: 'notifications/emails/announcement.html',
-    NotificationType.SECURITY: 'notifications/emails/password_changed.html',
+    NotificationType.ACCOUNT: STUDENT_NOTIFICATION_TEMPLATE,
+    NotificationType.ATTENDANCE: STUDENT_NOTIFICATION_TEMPLATE,
+    NotificationType.ASSIGNMENT: STUDENT_NOTIFICATION_TEMPLATE,
+    NotificationType.EXAM: EXAMINATION_RESULTS_TEMPLATE,
+    NotificationType.FEE: STUDENT_NOTIFICATION_TEMPLATE,
+    NotificationType.LEAVE: STUDENT_NOTIFICATION_TEMPLATE,
+    NotificationType.ANNOUNCEMENT: STUDENT_NOTIFICATION_TEMPLATE,
+    NotificationType.SECURITY: STUDENT_NOTIFICATION_TEMPLATE,
 }
+
+_FACULTY_ROLES = {'faculty', 'staff'}
+_ADMINISTRATION_ROLES = {'admin', 'principal', 'registrar', 'accountant', 'librarian'}
 
 _SENSITIVE_CONTEXT_KEYS = {
     'password', 'new_password', 'old_password', 'token', 'secret',
@@ -41,27 +54,94 @@ _SENSITIVE_CONTEXT_KEYS = {
 }
 
 
+def _logo_url(site_url: str) -> str:
+    """Return an absolute emblem URL for email clients."""
+    configured = (getattr(settings, 'EMAIL_LOGO_URL', '') or '').strip()
+    if configured:
+        return configured
+    return site_url.rstrip('/') + static('notifications/img/sanza-university-emblem.png')
+
+
+def _recipient_details(notification: Notification) -> dict:
+    """Collect presentation values without assuming a particular role."""
+    user = notification.recipient
+    details: dict[str, str] = {}
+    full_name = user.get_full_name() or user.username
+    role = getattr(user, 'role', '')
+
+    details['recipient_role'] = role
+    details['recipient_department'] = getattr(user, 'department', '') or ''
+
+    student = getattr(user, 'student_profile', None)
+    if student is not None:
+        details.update({
+            'student_name': student.name,
+            'register_number': student.roll_number,
+            'programme': student.program or student.degree or '',
+            'program': student.program or student.degree or '',
+            'department': student.get_department_display() if hasattr(student, 'get_department_display') else student.department,
+            'academic_year': (
+                f'{student.enrollment_year}–{student.enrollment_year + 1}'
+                if getattr(student, 'enrollment_year', None) else ''
+            ),
+        })
+
+    faculty = getattr(user, 'faculty_profile', None)
+    if faculty is not None:
+        details.update({
+            'faculty_name': full_name,
+            'employee_id': faculty.employee_id,
+            'department': (
+                faculty.get_department_display()
+                if hasattr(faculty, 'get_department_display') else faculty.department
+            ),
+            'designation': (
+                faculty.get_designation_display()
+                if hasattr(faculty, 'get_designation_display') else ''
+            ),
+        })
+
+    if not details.get('faculty_name'):
+        details['faculty_name'] = full_name
+    return details
+
+
 def _base_context(notification: Notification, context: dict | None = None) -> dict:
-    """Build the safe subset of context saved on an EmailLog."""
+    """Build the safe context shared by the Sanza email designs."""
+    site_url = getattr(settings, 'FRONTEND_BASE_URL', 'http://localhost:8000')
+    institution_name = getattr(settings, 'INSTITUTION_NAME', 'SANZA UNIVERSITY')
+    support_email = getattr(settings, 'SUPPORT_EMAIL', settings.DEFAULT_FROM_EMAIL)
+    recipient_name = (
+        notification.recipient.get_full_name()
+        or notification.recipient.username
+    )
     safe = {
-        'recipient_name': (
-            notification.recipient.get_full_name()
-            or notification.recipient.username
-        ),
+        'recipient_name': recipient_name,
         'recipient_email': notification.recipient.email,
         'title': notification.title,
         'subject': notification.title,
         'message': notification.message,
         'notification_type': notification.get_notification_type_display(),
         'notification_type_code': notification.notification_type,
-        'institution_name': getattr(settings, 'INSTITUTION_NAME', 'SANZA Univercity'),
-        'support_email': getattr(settings, 'SUPPORT_EMAIL', settings.DEFAULT_FROM_EMAIL),
-        'site_url': getattr(settings, 'FRONTEND_BASE_URL', 'http://localhost:8000'),
+        'notification_id': str(notification.pk),
+        'notification_date': timezone.localtime(notification.created_at).strftime('%d %B %Y'),
+        'institution_name': institution_name,
+        'institution_subtitle': getattr(settings, 'INSTITUTION_SUBTITLE', 'A Deemed-to-be University'),
+        'institution_tagline': getattr(settings, 'INSTITUTION_TAGLINE', 'Knowledge | Innovation | Excellence'),
+        'institution_motto': getattr(settings, 'INSTITUTION_MOTTO', 'Empowering Minds. Building a Better Tomorrow.'),
+        'institution_address': getattr(settings, 'INSTITUTION_ADDRESS', 'Tamil Nadu, India'),
+        'institution_phone': getattr(settings, 'INSTITUTION_PHONE', '+91 XXXXXXXXXX'),
+        'support_email': support_email,
+        'website_url': getattr(settings, 'INSTITUTION_WEBSITE', 'https://www.sanzauniversity.edu'),
+        'website_label': getattr(settings, 'INSTITUTION_WEBSITE_LABEL', 'www.sanzauniversity.edu'),
+        'site_url': site_url,
+        'logo_url': _logo_url(site_url),
         'current_year': timezone.now().year,
     }
+    safe.update(_recipient_details(notification))
     # Security messages are mandatory, so they must not advertise an opt-out.
     if notification.notification_type != NotificationType.SECURITY:
-        safe['preferences_url'] = safe['site_url'].rstrip('/') + '/notifications/preferences/'
+        safe['preferences_url'] = site_url.rstrip('/') + '/notifications/preferences/'
         safe['unsubscribe_url'] = safe['preferences_url']
     for key, value in (context or {}).items():
         if key.lower() in _SENSITIVE_CONTEXT_KEYS:
@@ -70,6 +150,25 @@ def _base_context(notification: Notification, context: dict | None = None) -> di
         if isinstance(value, (str, int, float, bool, type(None), list, dict)):
             safe[key] = value
     return safe
+
+
+def _default_template_for(notification: Notification) -> str:
+    """Choose a Sanza design while preserving the notification category."""
+    template = DEFAULT_TEMPLATE_BY_TYPE.get(
+        notification.notification_type, STUDENT_NOTIFICATION_TEMPLATE
+    )
+    role = getattr(notification.recipient, 'role', '')
+    if notification.notification_type == NotificationType.EXAM:
+        return template
+    if role in _FACULTY_ROLES and notification.notification_type in {
+        NotificationType.ACCOUNT, NotificationType.ANNOUNCEMENT,
+    }:
+        return FACULTY_COMMUNICATION_TEMPLATE
+    if role in _ADMINISTRATION_ROLES and notification.notification_type in {
+        NotificationType.ACCOUNT, NotificationType.ANNOUNCEMENT, NotificationType.LEAVE,
+    }:
+        return ADMINISTRATION_CIRCULAR_TEMPLATE
+    return template
 
 
 def get_or_create_preferences(user) -> EmailPreference:
@@ -169,9 +268,7 @@ def queue_email(
         )
         return None
 
-    template = template_name or DEFAULT_TEMPLATE_BY_TYPE.get(
-        notification.notification_type, 'notifications/emails/base.html'
-    )
+    template = template_name or _default_template_for(notification)
     safe_context = _base_context(notification, context)
 
     email_log = EmailLog.objects.create(

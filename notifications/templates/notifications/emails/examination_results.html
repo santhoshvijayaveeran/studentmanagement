@@ -1,0 +1,97 @@
+{% extends "notifications/emails/base.html" %}
+{% block title %}Examination &amp; Results — {{ institution_name|default:"Sanza University" }}{% endblock %}
+{% block eyebrow %}Examination &amp; Academic Records{% endblock %}
+{% block office_name %}Ref: {{ examination_reference|default:"SU/COE/2026/END-SEM" }}{% endblock %}
+{% block heading %}EXAMINATION &amp; RESULTS{% endblock %}
+{% block subheading %}
+<p style="margin:0 0 20px 0; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:16px; font-weight:600; color:#234F7D;">Office of the Controller of Examinations</p>
+{% endblock %}
+
+{% block content %}
+{% with student_display=student_name|default:"" exam_name=examination_name|default:"" status=result_status|default:"" %}
+<p style="margin:0 0 12px 0; font-size:15px; line-height:24px; font-weight:600; color:#102B4E;">Dear {% firstof student_display recipient_name "Student" %},</p>
+<p style="margin:0 0 22px 0; font-size:15px; line-height:24px; color:#202B3C;">
+  The Office of the Controller of Examinations hereby notifies you that the official examination records and status update for the <strong>{% firstof exam_name title "examination" %}</strong> have been published on the secured Examination Portal.
+</p>
+
+<!-- Examination information card -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#F3F6FA; border:1px solid #DCE4EE; border-radius:6px;">
+  <tr>
+    <td style="background-color:#102B4E; padding:10px 18px; border-bottom:2px solid #C5A45D;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+        <tr>
+          <td style="font-family:'Inter', Arial, Helvetica, sans-serif; font-size:12px; font-weight:700; color:#FFFFFF; letter-spacing:0.8px; text-transform:uppercase;">Candidate &amp; Examination Particulars</td>
+          <td align="right" style="font-size:11px; color:#E8D7A6;">Confidential Record</td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+  <tr>
+    <td style="padding:8px 18px 12px 18px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="font-family:'Inter', Arial, Helvetica, sans-serif; font-size:14px; line-height:20px;">
+        {% include "notifications/emails/partials/_detail_row.html" with label="Student Name" value=student_display value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Register Number" value=register_number value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Programme" value=programme %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Semester" value=semester %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Examination Name" value=exam_name value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Examination Date" value=examination_date %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Academic Year" value=academic_year %}
+        <tr>
+          <td class="stack-col" width="42%" style="padding:10px 0; font-size:14px; line-height:20px; color:#475569; font-weight:500; vertical-align:top;">Result Status</td>
+          <td class="stack-col" width="58%" style="padding:10px 0; vertical-align:top;">
+            <span style="display:inline-block; padding:3px 10px; {% if status|lower == 'pending' %}background-color:#FFFBEB; color:#B45309;{% else %}background-color:#ECFDF5; color:#15803D;{% endif %} font-size:12px; font-weight:700; border-radius:3px;">{% firstof status "Published" %}</span>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+
+<!-- Privacy-preserving result panel -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:18px; background-color:#FFFFFF; border:1px solid #DCE4EE; border-radius:6px;">
+  <tr>
+    <td style="padding:16px 18px;">
+      <p style="margin:0 0 8px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.6px;">Result Publication &amp; Privacy Notice</p>
+      <p style="margin:0; font-size:14px; line-height:21px; color:#202B3C;">
+        In accordance with university academic privacy regulations, course-wise grades, GPA/CGPA figures, and provisional grade sheets are <strong>not</strong> displayed in email previews. Please authenticate via the Examination Portal to view your official statement of marks.
+      </p>
+      {% if message %}
+      <p style="margin:12px 0 0 0; font-size:14px; line-height:21px; color:#202B3C; white-space:pre-line;">{{ message }}</p>
+      {% endif %}
+    </td>
+  </tr>
+</table>
+
+<!-- Instructions -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="border-top:1px solid #DCE4EE; margin-top:22px;">
+  <tr>
+    <td style="padding-top:20px;">
+      <h3 style="margin:0 0 10px 0; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:19px; font-weight:700; color:#102B4E;">Examination Instructions &amp; Clarification</h3>
+      {% if instructions %}
+        {% for instruction in instructions %}
+        <p style="margin:0 0 6px 0; font-size:14px; line-height:21px; color:#202B3C;">&bull; {{ instruction }}</p>
+        {% endfor %}
+      {% else %}
+        <p style="margin:0 0 6px 0; font-size:14px; line-height:21px; color:#202B3C;">&bull; Re-evaluation applications must be submitted online within 7 working days of result publication.</p>
+        <p style="margin:0 0 6px 0; font-size:14px; line-height:21px; color:#202B3C;">&bull; A <span style="background-color:#FFFBEB; color:#B45309; padding:1px 5px; font-weight:600;">Pending</span> status indicates final practical/viva-voce grade moderation is in progress.</p>
+        <p style="margin:0; font-size:14px; line-height:21px; color:#202B3C;">&bull; For discrepancies, write to <strong style="color:#102B4E;">{% firstof examination_email support_email "coe@sanzauniversity.edu" %}</strong> quoting your Register Number.</p>
+      {% endif %}
+    </td>
+  </tr>
+</table>
+{% endwith %}
+{% endblock %}
+
+{% block cta %}
+{% if examination_portal_url %}
+{% include "notifications/emails/partials/_button.html" with url=examination_portal_url label=cta_label|default:"ACCESS EXAMINATION PORTAL" %}
+{% elif cta_url %}
+{% include "notifications/emails/partials/_button.html" with url=cta_url label=cta_label|default:"ACCESS EXAMINATION PORTAL" %}
+{% elif site_url %}
+{% include "notifications/emails/partials/_button.html" with url=site_url label=cta_label|default:"OPEN THE EXAMINATION PORTAL" %}
+{% endif %}
+{% endblock %}
+
+{% block signature %}
+{% include "notifications/emails/partials/_signature.html" with signature_closing="By Order," signature_name=signatory_name|default:"Dr. S. Balasubramanian" signature_role=signatory_role|default:"Controller of Examinations" signature_org=signature_org|default:"Office of the Controller of Examinations, Sanza University" %}
+{% endblock %}

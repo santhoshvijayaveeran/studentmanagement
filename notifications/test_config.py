@@ -134,4 +134,7 @@ class EmailErrorLoggingTests(SimpleTestCase):
         )
         self.assertEqual(classify_error(SMTPConnectError(421, b'bad')), 'smtp_connection')
         self.assertEqual(classify_error(socket.timeout('timed out')), 'smtp_timeout')
+        self.assertEqual(
+            classify_error(ConnectionRefusedError(111, 'Connection refused')), 'smtp_connection'
+        )
         self.assertEqual(classify_error(ValueError('bad')), 'delivery_error')

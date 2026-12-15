@@ -50,6 +50,8 @@ def classify_error(error: BaseException) -> str:
         return 'smtp_authentication'
     if isinstance(error, (SMTPConnectError, SMTPServerDisconnected)):
         return 'smtp_connection'
+    if isinstance(error, (ConnectionRefusedError, ConnectionResetError, ConnectionAbortedError)):
+        return 'smtp_connection'
     if isinstance(error, (ConnectionError, socket.timeout, TimeoutError)):
         return 'smtp_timeout'
     if isinstance(error, (SMTPRecipientsRefused, SMTPSenderRefused)):

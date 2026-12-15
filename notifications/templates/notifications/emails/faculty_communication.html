@@ -1,0 +1,97 @@
+{% extends "notifications/emails/base.html" %}
+{% block title %}Faculty Official Communication — {{ institution_name|default:"Sanza University" }}{% endblock %}
+{% block eyebrow %}Academic &amp; Faculty Dispatch{% endblock %}
+{% block office_name %}Office of the Registrar{% endblock %}
+{% block heading %}FACULTY OFFICIAL COMMUNICATION{% endblock %}
+{% block subheading %}
+<p style="margin:0 0 20px 0; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:16px; font-weight:600; color:#234F7D;">Office of the Registrar</p>
+{% endblock %}
+
+{% block content %}
+{% with faculty_display=faculty_name|default:"" subject_display=subject|default:"" %}
+<p style="margin:0 0 12px 0; font-size:15px; line-height:24px; font-weight:600; color:#102B4E;">Dear {% firstof faculty_display recipient_name "Faculty Member" %},</p>
+<p style="margin:0 0 22px 0; font-size:15px; line-height:24px; color:#202B3C;">
+  Please find below an official communication issued by the Office of the Registrar regarding <strong>{{ subject_display|default:"academic and administrative matters" }}</strong>. Your attention and timely action are requested.
+</p>
+
+<!-- Faculty communication card -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#F3F6FA; border:1px solid #DCE4EE; border-radius:6px;">
+  <tr>
+    <td style="background-color:#173D68; padding:10px 18px; border-bottom:2px solid #C5A45D; font-family:'Inter', Arial, Helvetica, sans-serif; font-size:12px; font-weight:700; color:#FFFFFF; letter-spacing:0.8px; text-transform:uppercase;">Faculty Communication Particulars</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 18px 12px 18px;">
+      <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="font-family:'Inter', Arial, Helvetica, sans-serif; font-size:14px; line-height:20px;">
+        {% include "notifications/emails/partials/_detail_row.html" with label="Reference Number" value=reference_number value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Faculty Name" value=faculty_display value_weight="700" value_color="#102B4E" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Employee ID" value=employee_id %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Department" value=department %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Designation" value=designation %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Issuing Authority" value=issuing_authority|default:"The Registrar, Sanza University" %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Issue Date" value=issue_date %}
+        {% include "notifications/emails/partials/_detail_row.html" with label="Subject" value=subject_display value_weight="700" value_color="#102B4E" %}
+      </table>
+    </td>
+  </tr>
+</table>
+
+<!-- Formal directives -->
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-top:22px;">
+  <tr>
+    <td>
+      <h3 style="margin:0; font-family:'Playfair Display', Georgia, 'Times New Roman', serif; font-size:19px; font-weight:700; color:#102B4E;">Formal Directives &amp; Academic Schedule</h3>
+    </td>
+  </tr>
+  <tr><td style="height:12px; font-size:0; line-height:0;">&nbsp;</td></tr>
+  <tr>
+    <td style="padding:14px 16px; background-color:#EAF1F9; border:1px solid #DCE4EE; border-radius:4px;">
+      <p style="margin:0 0 6px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.6px;">Administrative Instructions &amp; Academic Announcements</p>
+      {% if directives %}
+        {% for directive in directives %}
+        <p style="margin:0 0 4px 0; font-size:14px; line-height:21px; color:#202B3C;">&bull; {{ directive }}</p>
+        {% endfor %}
+      {% else %}
+        <p style="margin:0; font-size:14px; line-height:21px; color:#202B3C;">{{ message|linebreaksbr|default:"All teaching departments are requested to submit updated course syllabi, outcome-based education mappings, and faculty workload allocations for the forthcoming semester." }}</p>
+      {% endif %}
+    </td>
+  </tr>
+  {% if meeting_details %}
+  <tr><td style="height:10px; font-size:0; line-height:0;">&nbsp;</td></tr>
+  <tr>
+    <td style="padding:14px 16px; background-color:#F3F6FA; border:1px solid #DCE4EE; border-radius:4px;">
+      <p style="margin:0 0 6px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.6px;">Meeting Details</p>
+      <p style="margin:0; font-size:14px; line-height:21px; color:#202B3C;">{{ meeting_details|linebreaksbr }}</p>
+    </td>
+  </tr>
+  {% endif %}
+  <tr><td style="height:10px; font-size:0; line-height:0;">&nbsp;</td></tr>
+  <tr>
+    <td style="padding:14px 16px; background-color:#F3F6FA; border:1px solid #DCE4EE; border-radius:4px;">
+      <p style="margin:0 0 6px 0; font-size:12px; font-weight:700; color:#102B4E; text-transform:uppercase; letter-spacing:0.6px;">Faculty Responsibilities &amp; Important Deadlines</p>
+      {% if responsibilities %}
+        {% for responsibility in responsibilities %}
+        <p style="margin:0 0 4px 0; font-size:14px; line-height:21px; color:#202B3C;">&bull; {{ responsibility }}</p>
+        {% endfor %}
+      {% else %}
+        <p style="margin:0 0 4px 0; font-size:14px; line-height:21px; color:#202B3C;">&bull; Upload revised lesson plans to the Faculty ERP before the stated deadline.</p>
+        <p style="margin:0; font-size:14px; line-height:21px; color:#202B3C;">&bull; Compile research grant proposals and departmental records for the next review cycle.</p>
+      {% endif %}
+    </td>
+  </tr>
+</table>
+{% endwith %}
+{% endblock %}
+
+{% block cta %}
+{% if official_document_url %}
+{% include "notifications/emails/partials/_button.html" with url=official_document_url label=cta_label|default:"VIEW OFFICIAL DOCUMENT" %}
+{% elif cta_url %}
+{% include "notifications/emails/partials/_button.html" with url=cta_url label=cta_label|default:"VIEW OFFICIAL DOCUMENT" %}
+{% elif site_url %}
+{% include "notifications/emails/partials/_button.html" with url=site_url label=cta_label|default:"OPEN THE PORTAL" %}
+{% endif %}
+{% endblock %}
+
+{% block signature %}
+{% include "notifications/emails/partials/_signature.html" with signature_closing="With regards," signature_name=signatory_name|default:"Dr. K. Natarajan" signature_role=signatory_role|default:"Registrar" signature_org=signature_org|default:"Office of the Registrar, Sanza University" %}
+{% endblock %}
